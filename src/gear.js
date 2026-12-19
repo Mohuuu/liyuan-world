@@ -33,7 +33,7 @@ function saveHonor(q){
  try{playerStore.setItem(honorKey,JSON.stringify(honors))}catch{honorSaved=false}
 }
 function guardDown(q){
- if(!q.gear||q.held||q.inv>0||q.phase!=='fight'||q.paused)return
+ if(q.toss||!q.gear||q.held||q.inv>0||q.phase!=='fight'||q.paused)return
  q.held=true;q.hero.guarding=true;q.holdUntil=q.t+perfectTime
  // Only a fresh press opens the parry window. Holding never refreshes it.
  q.guardAt=q.t-q.lastPress>=.36?q.t:-10;q.lastPress=q.t
@@ -58,25 +58,31 @@ function resolveStrike(q,audio){
    burst(q,h.x,4.59,h.z,0x54ecff,.82)
    if(audio)riftSound.sound('step',.72)
   }
+  replenish(q,2,audio)
   return
  }
- if(q.pits.length<24)q.pits.push({time:q.t,x:p.x,z:p.z,r:m.red?4.12:3.54})
+ const radius=m.red?4.12:3.54
+ impactPit(q,p.x,p.z,radius)
+ slamWalls(q,p.x,p.z,radius,audio)
  burst(q,p.x,1.4,p.z,m.red?0xff1239:0xffc538,1.52)
  if(audio)riftSound.sound('quake',.85)
- if(dodge){if(q.site===2)q.cool=max(0,q.cool-.65);q.dodges++;q.dodgeAt=q.t;if(m.red)q.redDodges++;return}
+ if(dodge){didDodge(q,m.red,audio);return}
  if(m.red){q.redHit=q.t;guardUp(q,true)}
  h.hp=max(0,h.hp-(m.red?q.damage+22:q.damage));h.flinch=.36;h.move=null
- h.x-=sin(h.yaw)*1.46;h.z-=cos(h.yaw)*1.46
+ const [dx,dz]=aimVector(b,h,0,0)
+ smash(q,firstWall(q,h.x,h.z,dx,dz,1.46,1.32),'knockback',audio)
+ h.x+=dx*1.46;h.z+=dz*1.46;lowHealth(q)
 }
-function castPulse(q,audio){
- if(q.gear<2||q.powerCD>0||q.held||q.hero.move?.kind==='dash'||q.paused||q.phase!=='fight')return
+function castPulse(q,audio,dx=0,dz=0){
+ if(q.toss||q.gear<2||q.powerCD>0||q.held||q.hero.move?.kind==='dash'||q.paused||q.phase!=='fight')return
  guardUp(q,true);q.hero.move=null;startMove(q.hero,'nova',.76,.21)
- q.powerCD=4;q.pulseAt=q.t;q.pulsed=false
+ q.powerCD=4;q.pulseAt=q.t;launchWave(q,dx,dz)
  if(audio)riftSound.sound('rise',.66)
 }
 function hitPulse(q,audio){
  const b=q.beast
- q.stop=.08;b.hp=max(0,b.hp-53);b.flinch=.28;q.blows++;q.broken=min(3,q.broken+1);arenaBreak(q)
+ q.stop=.08;b.hp=max(0,b.hp-(q.cast.power?80:53));b.flinch=.28;q.blows++
+ if(q.site===3)arenaBreak(q)
  burst(q,b.x,4.4,b.z,0xffcc6b,1.82)
  if(audio)riftSound.sound('nova',.67)
 }
@@ -138,7 +144,7 @@ function makeGear(root){
  return {all,shield,flash,glow,rays,shock,stun,aura,ruby,pulse,wake,front,towers}
 }
 function drawGear(m,q,t,scale,closing){
- const h=q.hero,b=q.beast,warn=b.move?.red&&!b.move.hit,dp=q.t-q.perfectAt
+ const h=q.hero,b=q.beast,warn=(b.move?.red||b.move?.snatch)&&!b.move.hit,dp=q.t-q.perfectAt
  m.all.visible=scale>.05&&!closing
  if(!m.all.visible)return
  const hx=h.x+sin(h.yaw)*1.83,hz=h.z+cos(h.yaw)*1.83
@@ -155,21 +161,23 @@ function drawGear(m,q,t,scale,closing){
  m.stun.position.set(b.x,b.y+7.28,b.z);m.stun.rotation.y=t*4
  m.aura.visible=!!warn
  if(warn){
+  for(const part of m.aura.children)part.material.color.set(b.move.snatch?0xca52ff:0xff0925)
   m.aura.position.set(b.x,b.y+5,b.z)
   m.aura.rotation.y=t*3.5;m.ruby.material.opacity=.39+.16*sin(11*t)
  }
- const a=q.t-q.pulseAt
- m.pulse.visible=a>=0&&a<.52
+ const cast=q.cast
+ m.pulse.visible=!!cast&&(!cast.done||q.t-cast.ended<.17)
  if(m.pulse.visible){
-  const f=clamp(a/.21),v=V(b.x-h.x,0,b.z-h.z),d=v.length()
-  m.pulse.position.set(lerp(h.x,b.x,f),h.y+4,lerp(h.z,b.z,f))
-  m.pulse.rotation.y=h.yaw
-  m.front.scale.setScalar(.5+a*5)
-  m.wake.position.z=-d*f/2;m.wake.scale.y=d*f
-  m.pulse.scale.setScalar(clamp((.52-a)/.31))
+  const a=q.t-q.pulseAt,s=cast.done?clamp(1-(q.t-cast.ended)/.17):clamp(a/.19)
+  m.pulse.position.set(cast.x+cast.dx*cast.d,cast.y,cast.z+cast.dz*cast.d)
+  m.pulse.rotation.y=atan2(cast.dx,cast.dz)
+  m.front.scale.setScalar(.76+sin(8*a)*.27)
+  const length=min(12,cast.d)
+  m.wake.position.z=-length/2;m.wake.scale.y=length
+  m.pulse.scale.setScalar(s)
  }
  m.towers.forEach(({p,segments},i)=>{
-  const broken=q.broken>i,k=i===q.broken-1?clamp((a-.21)/.98):1
+  const broken=q.fractures.find(e=>e.id===i),k=broken?clamp((q.t-broken.at)/.98):0
   p.visible=!q.site&&q.gear===2&&(!broken||k<1)
   p.scale.setScalar(scale)
   if(!p.visible)return

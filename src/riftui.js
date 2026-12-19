@@ -14,7 +14,7 @@ function home(){
  brand(x,42,.94)
  txt('深圳大学  ·  粤海校区',W-x,63,portrait?18:21,paper,750,'right',sans,7)
  let y=portrait?max(134,H*.118):H*.151
- txt('V 1.2    /    湖 畔 回 响',x,y,21,frost,850,'left',sans,6)
+ txt('V 1.3    /    镜 城 交 锋',x,y,21,frost,850,'left',sans,6)
  txt('荔园世界',x-5,y+(portrait?76:72),min(w*.232,103),paper,900,'left',serif,14)
  txt('今天也要守护荔园',x+1,y+(portrait?148:146),portrait?30:34,paper,800,'left',sans,8)
  const a=portrait?H-403:H-378
@@ -46,23 +46,32 @@ function realmUI(q,demo=false){
  shade(0,H-197,W,197,'#090c2800','#090c28a9')
  if(phase==='gate'){
   arenaGateUI(q)
-  let w=portrait?W-56:min(506,W*.49),v=portrait?H-452:H-461
-  x=portrait?x:35+w/2
-  let l=x-w/2+21
-  box(x-w/2,v,w,414,23,midnight)
-  txt(arenas[q.site].name+' · 守护挑战',l,v+46,29,paper,900,'left',serif)
-  txt('已过 '+honors.best+' 波',l+w-43,v+48,21,frost,750,'right')
-  txt(honorSaved?(honors.last?'上次称号  ·  '+honors.last:'起始套  →  职业套  →  梦幻套'):'仅本次页面保留战绩',l,v+96,21,paper,660)
-  portalBtn('enter','第 '+q.wave+' 波   /   '+suits[q.gear]+'    ↗',l,v+130,w-42,64,true,25)
-  if(honors.best>0)portalBtn('first','从第 1 波开始',l,v+203,w-42,44,false,18)
-  else txt('每过一波自动换装，第三波起出现红光。',x,v+226,19,'#d0dcff',650,'center')
-  txt('自由练习    /    不计入战绩',l,v+277,18,'#a7bdda',700)
+  const w=portrait?min(W-45,636):min(516,W*.53),v=H-528
+  x=portrait?x:33+w/2
+  const l=x-w/2+21
+  box(x-w/2,v,w,502,23,midnight)
+  txt(arenas[q.site].name+' · 守护挑战',l,v+38,28,paper,900,'left',serif)
+  txt('已过 '+honors.best+' 波',l+w-43,v+38,20,frost,750,'right')
+  const warn=q.changeAt!=null&&q.t-q.changeAt<1.6
+  txt(warn?'已满两件，点亮起的饰品即可卸下':'战前饰品    /    最多装备两件',l,v+85,19,warn?'#ffb173':'#c1d1ec',740)
+  const ww=(w-60)/3
+  ;['风羽','玉盾','铁腕'].forEach((name,i)=>{
+   const mask=1<<i,on=!!(q.charms&mask),a=l+(ww+9)*i
+   box(a,v+110,ww,79,13,on?'#184d59':'#293657')
+   txt((on?'✓  ':'')+name,a+ww/2,v+133,21,on?frost:paper,810,'center')
+   txt(['闪避 +8%','格挡 +6%','投掷 +8'][i],a+ww/2,v+166,17,on?'#c7fcee':'#c4cde3',680,'center')
+   hit('charm'+mask,a,v+110,ww,79)
+  })
+  portalBtn('enter','第 '+q.wave+' 波   /   '+suits[q.gear]+'    ↗',l,v+206,w-42,64,true,25)
+  if(honors.best>0)portalBtn('first','从第 1 波开始',l,v+278,w-42,44,false,18)
+  else txt(hand?'靠近投掷  ·  半血后可切换力量模式':'E  近身投掷     R  半血切换力量模式',x,v+304,19,'#ffda94',690,'center')
+  txt('自由练习    /    不计入战绩',l,v+352,18,'#a7bdda',700)
   for(let i=0;i<2;i++){
-   let a=l+i*(w-31)/2,b=(w-53)/2
-   box(a,v+305,b,86,14,hover===(i?'red':'pro')?'#43557a':'#2c3b61')
-   txt(i?'红光闪避':'完美格挡',a+b/2,v+334,22,i?'#ff948f':frost,820,'center')
-   txt(i?'梦幻套 · 第 3 波':'职业套 · 第 2 波',a+b/2,v+368,16,paper,650,'center')
-   hit(i?'red':'pro',a,v+305,b,86)
+   const a=l+i*(w-31)/2,b=(w-53)/2
+   box(a,v+377,b,97,14,hover===(i?'red':'pro')?'#43557a':'#2c3b61')
+   txt(i?'发波与闪避':'投掷与格挡',a+b/2,v+409,22,i?'#ffb795':frost,820,'center')
+   txt(i?'梦幻套 · 第 3 波':'职业套 · 第 2 波',a+b/2,v+446,17,paper,650,'center')
+   hit(i?'red':'pro',a,v+377,b,97)
   }
  }else if(phase==='rise'||phase==='close'){
   let fade=phase==='rise'?q.t:1.72-q.t
@@ -71,21 +80,26 @@ function realmUI(q,demo=false){
   if(phase==='rise')portalBtn('enter','跳过',W-151,32,116,51)
  }else if(phase==='fight'||phase==='finish'){
   let w=min(W*.378,428)
-  life(q.hero,26,26,w,frost,suits[q.gear]);life(q.beast,W-26-w,26,w,flare,'第 '+q.wave+' 波')
-  if(!demo&&phase==='fight')arenaNotice(q)
+  life(q.hero,26,26,w,q.hero.power?'#ffad5a':frost,q.hero.power?'力量模式':suits[q.gear]);life(q.beast,W-26-w,26,w,flare,'第 '+q.wave+' 波')
+  if(!demo&&phase==='fight'){
+   arenaNotice(q)
+   if(q.site===4)cityRadar(q)
+  }
   if(!demo)portalBtn('pause','Ⅱ',x-37,38,74,55)
   const danger=q.beast.move?.kind==='quake'&&!q.beast.move.hit
   if(phase==='fight'){
-   const red=danger&&q.beast.move.red,perfect=q.t-q.perfectAt,stun=q.beast.stun
-   const hint=red?'红光扑击  ·  只能闪避！':danger?(q.gear?(q.beast.move.contact-q.beast.age<=perfectTime?'现在格挡！':'双臂举起  ·  准备格挡'):'金光重击  ·  闪避！'):
+   const grab=danger&&q.beast.move.snatch,red=danger&&q.beast.move.red,perfect=q.t-q.perfectAt,stun=q.beast.stun
+   const hint=grab?'紫光擒抱  ·  快闪避！':red?'红光扑击  ·  只能闪避！':danger?(q.gear?(q.beast.move.contact-q.beast.age<=perfectTime?'现在格挡！':'双臂举起  ·  准备格挡'):'金光重击  ·  闪避！'):
+    q.toss&&!q.toss.landed?(q.toss.enemy?'被怪兽抓住了':'投掷  ·  破空'):q.t<q.promptUntil?q.prompt:
+    q.t-q.powerAt<1.27?'力量模式  ·  伤害 +50%':q.ready&&!q.hero.power?(hand?'力量模式已就绪':'R  启动力量模式'):
     stun>0?(q.site===3&&q.t-(q.fractures.at(-1)?.at??-1)<.86&&perfect>.85?'时间凝滞  ·  ':'完美格挡  ·  硬直 ')+stun.toFixed(1)+' s':q.t-q.redHit<1?'红光破防  ·  请闪避':q.t-q.dodgeAt<.82?'闪避成功！':q.t-q.blockedAt<.67?'格挡成功':q.hero.guarding?'格挡中':
     q.t<2.6?(q.practice?(q.wave===2?'金圈合拢前按格挡':'红光亮起时闪避'):'按住出拳，自动接近对手'):q.t-q.last<.78?q.combo+' 连击':''
    if(hint){
-    const w=hint.length>8?337:240,clr=red?'#bc1230':stun>0?paper:danger?'#ffda73':midnight
+    const w=hint.length>8?337:240,clr=grab?'#8339c3':red?'#bc1230':stun>0?paper:danger?'#ffda73':midnight
     box(x-w/2,130,w,53,24,clr)
-    txt(hint,x,157,22,stun>0||danger&&!red?'#101941':paper,850,'center')
+    txt(hint,x,157,22,stun>0||danger&&!red&&!grab?'#101941':paper,850,'center')
     if(stun>0)box(x-w/2+16,188,(w-32)*stun/stunTime,6,3,paper)
-    if(danger&&!red&&q.gear){
+    if(danger&&!red&&!grab&&q.gear){
      let ww=258,v=q.beast.move
      box(x-ww/2,191,ww,10,5,'#342613');box(x+ww/2-ww*perfectTime/v.contact,191,ww*perfectTime/v.contact,10,4,paper)
      dot(x-ww/2+ww*v.contact**-1*q.beast.age,196,8,'#42e6fc')
@@ -94,20 +108,25 @@ function realmUI(q,demo=false){
    if(q.impact&&q.t-q.impact.at<.41){
     const {n,harm,at}=q.impact
     const py=H*.33-54*(q.t-at)
-    txt(['','直拳','横摆','升龙重击'][n]+'   −'+harm,x+W*.22,py,n===3?31:23,n===3?'#ffda64':paper,900,'center',sans,8)
+    txt(['','直拳','横摆','升龙重击'][n]+'   −'+harm,x+min(W*.22,W*.5-250),py,n===3?31:23,n===3?'#ffda64':paper,900,'center',sans,8)
    }
+   if(q.t-q.healAt<.96)txt('+'+q.heal+'  回血',112,212-(q.t-q.healAt)*36,26,'#8affbd',820,'center',sans,7)
    if(q.practice)txt('练习',x,101,17,paper,780,'center',sans,6)
    if(hand){
     const j=153,y=H-158
     dot(j,y,98*padRatio(),'#0a174699');dot(j,y,69*padRatio(),'#e0f7ff36');dot(j+joy.x*63*padRatio(),y+joy.y*63*padRatio(),33*padRatio(),frost);hit('joy',j-103*padRatio(),y-103*padRatio(),206*padRatio(),206*padRatio())
-    portalBtn('dash',q.cool>0?q.cool.toFixed(1)+' s':'闪避',W-341,H-142,143,96,!!red)
+    const reachable=hypot(q.hero.x-q.beast.x,q.hero.z-q.beast.z)<=5.65&&!q.toss&&!q.throwCD&&!red&&!grab
+    portalBtn('throw',q.throwCD>0?q.throwCD.toFixed(1)+' s':'投掷',W-341,H-(q.gear?365:252),143,88,reachable)
+    if(q.ready&&!q.hero.power)portalBtn('power','力量模式',W-175,H-(q.gear===2?380:268),144,84,true,21)
+    portalBtn('dash',q.cool>0?q.cool.toFixed(1)+' s':'闪避',W-341,H-142,143,96,!!red||!!grab)
     portalBtn('jab','出拳',W-175,H-164,144,118,true,29)
     if(q.gear)portalBtn('guard',q.hero.guarding?'格挡中':'格挡',W-341,H-258,143,98,q.hero.guarding)
     if(q.gear===2)portalBtn('pulse',q.powerCD>0?q.powerCD.toFixed(1)+' s':'发波',W-175,H-276,144,91)
    }else{
-    const tips='WASD 移动    J 连拳    空格 闪避'+(q.gear?'    F 格挡':'')+(q.gear===2?'    L 发波'+(q.powerCD>0?' '+q.powerCD.toFixed(1)+'s':''):'')+'    P 暂停    Esc 返回'
-    box(x-409,H-101,818,62,19,midnight)
-    txt(tips,x,H-70,20,paper,730,'center')
+    const tips='WASD 移动   J 连拳   空格 闪避   E 投掷'+(q.throwCD>0?' '+q.throwCD.toFixed(1):'')+(q.gear?'   F 格挡':'')+(q.gear===2?'   L 发波'+(q.powerCD>0?' '+q.powerCD.toFixed(1):''):'')+'   R 力量   P 暂停'
+    const sw=min(W-44,1010)
+    box(x-sw/2,H-101,sw,62,19,midnight)
+    txt(tips,x,H-70,min(20,(sw-15)/(tips.length*.77)),paper,730,'center')
    }
   }
   if(q.paused){
@@ -121,7 +140,7 @@ function realmUI(q,demo=false){
   box(x-w/2,v,w,305,24,midnight)
   txt((q.practice?'练习  ·  ':'第 '+q.wave+' 波  ·  ')+(win?'守护成功':'挑战结束'),x,v+47,37,paper,880,'center',serif)
   txt(q.practice?'练习不计入战绩':('荣誉称号    「'+q.title+'」'),x,v+105,25,frost,850,'center')
-  txt('命中 '+q.blows+'    ·    完美格挡 '+q.perfects+'    ·    闪避 '+q.dodges+'    ·    '+q.duration.toFixed(1)+' s',x,v+152,20,paper,670,'center')
+  txt('投掷 '+q.throws+'  ·  撞毁 '+(q.site===3?0:q.fractures.length)+'  ·  回血 '+q.heals+'  ·  闪避 '+q.dodges+'  ·  '+q.duration.toFixed(1)+' s',x,v+152,19,paper,670,'center')
   txt(win&&!q.practice?('下一站 · '+arenas[nextArena(q.site)].name+(q.wave<3?'  /  解锁'+suits[q.gear+1]:'')):!q.gear?'起始套请用闪避躲开重击。':'金光可格挡，红光只能闪避。',x,v+193,19,'#fdd483',700,'center')
   const n=(w-62)/3
   portalBtn('withdraw','返回校园',a,v+223,n,60)
@@ -129,4 +148,35 @@ function realmUI(q,demo=false){
   portalBtn('again',win&&!q.practice?'下一波':'再战一次',a+2*n+24,v+223,n,60,true)
  }
  txt('© OpenStreetMap contributors',W-17,H-13,14,paper,600,'right',sans,5)
+}
+
+// Keep the camera-side buildings on the radar even while their facade is cut away.
+function cityRadar(q){
+ const h=q.hero,b=q.beast,s=W<900?3.32:3.78,x=W-24-s*18,y=123+s*22
+ const f=q.toss,beam=q.cast&&(!q.cast.done||q.t-q.cast.ended<.18)?q.cast:null
+ const a=f?.enemy?b:h
+ const [dx,dz]=f?[f.dx,f.dz]:beam?[beam.dx,beam.dz]:aimVector(h,b,...realmInput())
+ const ox=beam&&!f?beam.x:a.x,oz=beam&&!f?beam.z:a.z
+ const edge=(v,d,r)=>abs(d)<1e-6?100:(Math.sign(d)*r-v)/d
+ const len=min(edge(ox,dx,15.5),edge(oz,dz,20))
+ const aim=firstWall(q,ox,oz,dx,dz,len,f?1.52:.42)
+ const color=f?.enemy?'#eb9aff':beam?'#ffda71':frost
+ ctx.save()
+ ctx.translate(x,y);ctx.scale(s,s)
+ box(-18,-22,36,44,4,'#080f29da')
+ for(const pit of q.pits)dot(pit.x,pit.z,pit.r,'#9050478c')
+ for(const [i,l] of cityLots.entries()){
+  const e=q.fractures.find(c=>c.id===i)
+  const col=e?q.t-e.at<.42?'#ff7e38':'#33354c':i===aim?.id?color:'#8896be'
+  box(l.x-l.w/2,l.z-l.d/2,l.w,l.d,.72,col)
+ }
+ const reach=aim?.dist??len
+ ctx.strokeStyle=color;ctx.lineWidth=.72;ctx.setLineDash([1.13,.76])
+ ctx.beginPath();ctx.moveTo(ox,oz);ctx.lineTo(ox+dx*reach,oz+dz*reach);ctx.stroke()
+ if(beam)dot(ox+dx*min(beam.d,len),oz+dz*min(beam.d,len),1.08,paper)
+ for(const who of [b,h]){
+  dot(who.x,who.z,1.86,'#101325')
+  dot(who.x,who.z,1.41,who===b?flare:frost)
+ }
+ ctx.restore()
 }

@@ -1,21 +1,22 @@
 // Locations are world-space anchors. Arena meshes only live below realm.root.
 const arenas=[
  {spot:3,at:[198,679,.235],name:'田径场',tag:'陨石深坑',hint:'引开怪兽重击，在跑道上留下陨坑。',color:0xa67aff},
- {spot:11,at:[48,-166,1.3],name:'设计教学楼',tag:'崩塌回廊',hint:'三连重拳或发波，震碎镜像教学楼。',color:0xff8961},
+ {spot:11,at:[48,-166,1.3],name:'设计教学楼',tag:'崩塌回廊',hint:'朝教学楼投掷或发波，击碎命中楼段。',color:0xff8961},
  {spot:8,at:[-564,66,.22],name:'文山湖',tag:'水上交锋',hint:'闪开砸水重击，用返潮为闪避加速。',color:0x26f4ee},
- {spot:7,at:[-471,298,.73],name:'时光广场',tag:'停摆时刻',hint:'三连重拳或发波击碎刻盘，定住怪兽。',color:0xffc962}
+ {spot:7,at:[-471,298,.73],name:'时光广场',tag:'停摆时刻',hint:'连击或发波命中，消耗刻盘定住怪兽。',color:0xffc962},
+ {spot:4,at:[-238,492,1.24],name:'镜城',tag:'霓虹街区',hint:'靠近后投掷，用摇杆或方向键选方向。',color:0x71eeff}
 ]
-const activeArena=()=>Number.isInteger(honors.site)&&arenas[honors.site]?honors.site:honors.best%arenas.length
+const activeArena=()=>Number.isInteger(honors.site)&&arenas[honors.site]?honors.site:4
 const nextArena=id=>(id+1)%arenas.length
 function nearbyArena(){
  if(state.air||state.aboard)return -1
  return arenas.findIndex(({spot})=>hypot(state.x-spots[spot][1],state.y-spots[spot][2])<22)
 }
 function arenaChoice(id){
- duel.site=id;duel.t=0;duel.clock=0;buttons=[]
+ duel.site=id;duel.changeAt=null;duel.t=0;duel.clock=0;buttons=[]
 }
 function arenaBreak(q){
- if(q.site!==1&&q.site!==3||q.site===3&&q.beast.move?.red&&!q.beast.move.hit)return
+ if(q.site!==3||q.beast.move?.red&&!q.beast.move.hit)return
  const events=q.fractures
  if(events.length>=3)return
  events.push({at:q.t,x:q.beast.x,z:q.beast.z})
@@ -29,7 +30,7 @@ function arenaGateUI(q){
  portalBtn('return','返回校园',W-188,30,154,60)
  if(portrait)txt('镜像地点',32,60,27,paper,850,'left',serif,5)
  box(x,y,w,141,20,midnight)
- const step=(w-24)/4
+ const step=(w-24)/arenas.length
  arenas.forEach((a,i)=>{
   const l=x+14+step*i,on=i===q.site
   box(l,y+14,step-5,58,14,on?tint(a.color):hover==='arena'+i?'#4c5380':'#313e60')
@@ -42,7 +43,8 @@ function arenaGateUI(q){
 function arenaNotice(q){
  const a=arenas[q.site],z=q.fractures.at(-1)
  let text=a.name
- if(z&&q.t-z.at<1.4)text=(q.site===1?'回廊崩塌':'时间凝滞')+'  '+q.fractures.length+'/3'
+ if(q.site===4)text='镜城  ·  '+q.fractures.length+' / '+cityLots.length
+ else if(z&&q.t-z.at<1.4)text=(q.site===1?'回廊崩塌':'时间凝滞')+'  '+q.fractures.length+'/3'
  else if(q.site===2&&q.t-q.dodgeAt<1.1)text='返潮  ·  闪避加速'
  else if(q.site===1||q.site===3)text+='  '+q.fractures.length+'/3'
  if(W<880&&(q.t<2.6||q.beast.move&&!q.beast.move.hit||q.beast.stun>0||text.length>8||q.t-q.redHit<1))return
@@ -162,12 +164,13 @@ function stageArchitecture(m,q,t,scale){
  const fractures=q.fractures||[]
  if(school.visible){
   const {stack,blocks,sign}=o
-  sign.visible=!fractures.length
+  sign.visible=!fractures.some(e=>e.id===0)
   if(o.cache!==fractures||o.cachedCount!==fractures.length||o.busy){
    o.cachedCount=fractures.length
    o.cache=fractures;o.busy=fractures.length>0&&q.t-fractures.at(-1).at<2.4
    blocks.forEach(({i,j,x,y,z,w,h,d},k)=>{
-    const age=fractures[i]?q.t-fractures[i].at:0,v=clamp(age-.13-.035*j,0,1.68)
+    const hit=fractures.find(e=>e.id===i)
+    const age=hit?q.t-hit.at:0,v=clamp(age-.13-.035*j,0,1.68)
     const seed=k*31.793,drop=min(y-.26-.16*(k%4),9.1*v*v)
     const dir=i===1?-1:1,tip=v*(.32+.14*cos(j*3))
     arenaTemp.position.set(x+dir*tip*j*.52+v*sin(seed)*1.72,max(.35,y-drop+sin(v*PI)*.31),z+v*(sin(seed*7)*1.28+1.44))
@@ -184,7 +187,7 @@ function stageArchitecture(m,q,t,scale){
   hands[0].rotation.z=-t*1.26-v*8;hands[1].rotation.z=-t*.26
   ticks.forEach((p,j)=>{p.rotation.z=j*TAU/24+v*j*.02;p.children[0].position.y=4.92+v*(3+j%5)})
  })
- if(dial.visible||school.visible){
+ if(dial.visible){
   const e=fractures.at(-1)
   if(e&&q.t-e.at<.34){
    const k=fractures.length-1,a=V(e.x,4.65,e.z),b=V([0,-10,10][k],site===1?7:9,-11)

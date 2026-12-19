@@ -29,7 +29,7 @@ function validSave(o){
   (l.swans===undefined||validFlock(l.swans))&&(l.shop===undefined||goodShop(l.shop))&&integer(l.coins,1e9)&&integer(l.rod,2)&&list(l.owned,3,v=>typeof v==='boolean')&&l.owned[0]&&l.owned[l.rod]&&
   list(l.counts,6,n=>integer(n))&&list(l.best,6,n=>inRange(n,0,200))&&
   list(g.high,3,n=>integer(n,3))&&list(g.runs,3,n=>integer(n))&&inRange(g.best,0,120)&&
-  integer(h.best,1e6)&&(h.site===undefined||integer(h.site,3))&&integer(h.count)&&typeof h.last==='string'&&h.last.length<=24)
+  integer(h.best,1e6)&&(h.site===undefined||integer(h.site,4))&&(h.trinkets===undefined||integer(h.trinkets,6))&&integer(h.count)&&typeof h.last==='string'&&h.last.length<=24)
 }
 let recent=null,backup=null
 function loadSlots(){

@@ -1,6 +1,7 @@
 const classicTrack=document.getElementById('music'),featureTrack=document.getElementById('promo')
 const echoesTrack=document.getElementById('echoes')
-let music=echoesTrack
+const cityTrack=document.getElementById('cityTrack')
+let music=cityTrack
 function frame(){
  if(state.page!=='play'||pocket){campusMenu=false;releaseLook()}
  if(state.page!=='play'||delivery)guide=null
@@ -53,7 +54,7 @@ function loop(t){
  if(state.page==='tour'){
   state.time+=dt
   if(music.currentTime>.05&&!music.paused)state.time=music.currentTime
-  if(state.time>=(music===echoesTrack?30:music===featureTrack?40:60))action('home')
+  if(state.time>=((music===echoesTrack||music===cityTrack)?30:music===featureTrack?40:60))action('home')
  }
  if(state.page==='swans')feedTick(dt)
  if(state.page==='fish'&&!fishing.book)fishTick(dt)
@@ -119,10 +120,13 @@ function doAction(k){
  if((k==='watchBirds'||k==='watchRift')&&state.page==='tour'){
   music.pause();state.page='home';action(k==='watchBirds'?'swans':'rift');return
  }
- if(k==='tour'||k==='classic'||k==='previous'){
+ if(k==='watchCity'&&state.page==='tour'){
+  music.pause();state.page='home';action('rift');arenaChoice(4);return
+ }
+ if(k==='tour'||k==='classic'||k==='previous'||k==='echoes'){
   const start=state.page!=='tour'
   const mute=start?!prefs.sound:music.muted,level=start?volume():music.volume
-  music.pause();music=k==='classic'?classicTrack:k==='previous'?featureTrack:echoesTrack
+  music.pause();music=k==='classic'?classicTrack:k==='previous'?featureTrack:k==='echoes'?echoesTrack:cityTrack
   music.muted=mute;music.volume=level;state.page='tour';state.time=0;music.currentTime=0
   music.play().catch(()=>{})
  }
@@ -214,10 +218,12 @@ addEventListener('keydown',e=>{
  if(p==='play'&&(k==='KeyT'||k==='KeyC')){action(k==='KeyT'?'sky':'chat');return}
  if(p==='rift'){
   e.preventDefault()
-  if(duel.phase==='gate'&&/^Digit[1234]$/.test(k))action('arena'+(Number(k[5])-1))
+  if(duel.phase==='gate'&&/^Digit[12345]$/.test(k))action('arena'+(Number(k[5])-1))
   else if(k==='Escape')action('return')
   else if(k==='Enter')realmAction('enter')
   else if(k==='KeyF'){pressed.KeyF=true;realmAction('guard')}
+  else if(k==='KeyE')realmAction('throw')
+  else if(k==='KeyR')realmAction('power')
   else if(k==='KeyL')realmAction('pulse')
   else if(k==='KeyJ'){pressed.KeyJ=true;realmAction('jab')}
   else if(k==='Space'||k==='KeyK')realmAction('dash')

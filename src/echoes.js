@@ -6,7 +6,7 @@ const echoes=(()=>{
   ['镜像荔园  /  入口迁移','湖面上，怎么多了个洞？','裂缝离开了田径场。'],
   ['01   北区田径场','挡住这一拳','白光亮起，反击！'],
   ['02   设计教学楼','一掌击穿镜像','梦幻套发波，第一段回廊崩塌。'],
-  ['02   设计教学楼','连拳震碎两翼','每打完一套连拳，就能震碎一段。'],
+  ['02   设计教学楼','投向左翼','砸中哪一段，那一段才会坍塌。'],
   ['03   文山湖','红光来了，闪！','躲开砸水重击，借返潮再次闪避。'],
   ['04   时光广场','让时间停一下','击碎刻盘，趁怪兽凝滞时追击。'],
   ['镜像荔园  /  裂缝闭合','把怪兽留在另一边','胜利后，下一道裂缝将在别处开启。'],
@@ -36,7 +36,7 @@ const echoes=(()=>{
    [0,'perfect',.71,2.56],[1,'dream',2.27,2.11],[1,'dream',4.38,3.42],
    [2,'dream',1.26,1.81],[3,'dream',2.22,2.15],[2,'dream',6.48,3.72]
   ][i-3]
-  const q=scriptedDuel(start+v*length,key,site)
+  const q=i===4||i===5?cityFilm.sample(i===4?'schoolWave':'schoolToss',v*2.49):scriptedDuel(start+v*length,key,site)
   drawRealm(q,t)
   const x=(q.hero.x+q.beast.x)/2,z=(q.hero.z+q.beast.z)/2
   if(i===4||i===5){
@@ -46,13 +46,22 @@ const echoes=(()=>{
   else if(i===6)mirrorView([x+2-4*v,12-v*3,z+19],[x-1.1,3.99,z],portrait?55:46)
   else mirrorView([x-3.9+6*v,5.35+1.7*v,z+(portrait?18:16.4)-2*v],[x,4.99,z],portrait?56:47)
  }
- function titles(){
+ function titles(city=false){
+  if(city){i=floor(state.time/2.5);v=state.time/2.5-i}
   let t=state.time,p=portrait,x=.052*W,mid=W/2
   shade(0,0,W,H*.25,'#061c30a0','#00103000')
   shade(0,H*.53,W,H*.47,'#080d2000','#050e22f5')
   if(i<10){
-   const [tag,title,sub]=cards[i],c=i>=3&&i<9?'#ffcc91':'#d9ff98'
-   brand(x,46,.89);txt('荔园世界   /   1.2',W-x,67,22,paper,790,'right',sans,7)
+   const [tag,title,sub]=city?cityFilm.labels[i]:cards[i],c=i>=3&&i<9?'#ffcc91':'#d9ff98'
+   brand(x,46,.89);txt(city?'荔园世界   /   1.3':'荔园世界   /   1.2',W-x,67,22,paper,790,'right',sans,7)
+   if(city&&i>=4&&i<=7){
+    const hp=cityFilm.life(),cap=i===5?150:185,yy=p&&!manual?202:112,cured=hp>72
+    box(x,yy,266,71,14,'#071529e6')
+    txt('生命   '+hp+' / '+cap,x+16,yy+24,22,paper,780)
+    if(cured)txt('+'+(hp-72),x+247,yy+24,26,lime,900,'right')
+    box(x+16,yy+46,234,9,4,'#ffffff42')
+    box(x+16,yy+46,234*hp/cap,9,4,cured?lime:'#ffb271')
+   }
    const y=H*(p?.784:.818)+10*(1-ease(v*6))
    ctx.save();ctx.globalAlpha=.43+.57*ease(v*8)
    box(x,y-124,6,23,3,c);txt(tag,x+19,y-112,22,c,810,'left',sans,7)
@@ -63,9 +72,9 @@ const echoes=(()=>{
    shade(0,0,W,H,'#07214556','#0a1a35ac')
    const a=ease((t-25)*2.5),y=H*(p?.316:.29)
    ctx.save();ctx.globalAlpha=a;ctx.translate(mid,18*(1-a))
-   txt('L I Y U A N    W O R L D     /     V 1.2',0,y-96,22,'#fff4bf',800,'center',sans,6)
+   txt('L I Y U A N    W O R L D     /     V '+(city?'1.3':'1.2'),0,y-96,22,'#fff4bf',800,'center',sans,6)
    txt('荔园世界',0,y,p?121:132,paper,900,'center',serif,11)
-   txt('湖   畔   回   响',0,y+104,41,'#ffe59f',830,'center',serif,8)
+   txt(city?'镜   城   交   锋':'湖   畔   回   响',0,y+104,41,'#ffe59f',830,'center',serif,8)
    if(manual&&window.promoQR){
     const size=p?242:193,h=y+(p?188:156)
     box(-size/2-6,h-6,size+12,size+12,12,'#fff');ctx.imageSmoothingEnabled=false
@@ -74,14 +83,15 @@ const echoes=(()=>{
     txt('liyuan-world.pages.dev',0,h+size+94,22,'#dbfbc0',760,'center',sans,5)
    }
    ctx.restore()
-   if(!manual&&a>.84){
+   if(!manual&&a>.84&&city)portalBtn('watchCity','前往镜城',mid-138,y+206,276,77,true,26)
+   else if(!manual&&a>.84){
     portalBtn('watchBirds','去喂天鹅',mid-231,y+201,219,75,true,25)
     portalBtn('watchRift','进入裂缝',mid+12,y+201,219,75,false,25)
    }
   }
   credits()
   if(!manual){
-   portalBtn('previous','1.1 预告',W-472,114,148,61)
+   portalBtn(city?'echoes':'previous',city?'1.2 预告':'1.1 预告',W-472,114,148,61)
    portalBtn('sound',music.muted?'开声音':'静音',W-312,114,112,61)
    portalBtn('home','退出预告',W-188,114,150,61)
   }

@@ -34,9 +34,11 @@ function initRift(){
  const geo=new T.PlaneGeometry(23.6,33.8,118,169);geo.rotateX(-PI/2)
  const colors=new T.BufferAttribute(new Float32Array(geo.attributes.position.count*3),3);geo.setAttribute('color',colors)
  const field=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.73,metalness:.15,flatShading:true}))
+ field.material.userData.city={value:0}
  field.material.onBeforeCompile=sh=>{
+  sh.uniforms.isCity=field.material.userData.city
   sh.vertexShader='varying vec3 localField;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalField=position;')
-  sh.fragmentShader='varying vec3 localField;\n'+sh.fragmentShader.replace('#include <color_fragment>',`
+  sh.fragmentShader='uniform float isCity;varying vec3 localField;\n'+sh.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
    vec2 st=localField.xz;
    vec2 delta=abs(fract(st*.5+.5)-.5)/fwidth(st*.5);
@@ -45,6 +47,13 @@ function initRift(){
    float circle=abs(length(st)-3.47);
    float border=1.-smoothstep(.0,.12,min(abs(band-.48),min(circle,abs(st.y))));
    diffuseColor.rgb+=vec3(.056,.17,.34)*grid+vec3(.24,.61,.82)*border;
+   if(isCity>.5){
+    float lane=min(abs(st.x),abs(st.y));
+    diffuseColor.rgb=mix(vec3(.055,.067,.104),vec3(.15,.17,.24),smoothstep(5.9,6.,lane));
+    if(abs(lane-5.58)<.075)diffuseColor.rgb=vec3(.67,.74,.8);
+    if(abs(lane-.14)<.06&&length(st)>6.2)diffuseColor.rgb=vec3(.93,.49,.065);
+    if(lane<5.4&&abs(max(abs(st.x),abs(st.y))-6.9)<.83&&fract(lane*1.13)<.57)diffuseColor.rgb=vec3(.75,.74,.78);
+   }
    if(localField.y<1.10){
     float fiss=abs(sin((st.x+sin(st.y*3.))*12.+st.y*7.7));
     diffuseColor.rgb=mix(vec3(.041,.018,.073),vec3(1.,.25,.07),pow(fiss,22.)*.95);
@@ -134,10 +143,10 @@ function sculpt(q){
  realm.pitRef=q.pits;realm.count=q.pits.length
 }
 function fighter(bad){
- return {bad,x:bad?4.9:-4.9,z:bad?-1:1,y:1.12,yaw:bad?-1.36:1.78,walk:0,stride:0,age:0,lift:0,flinch:0,fall:0,hp:bad?140:100,move:null,hand:1}
+ return {bad,hoist:0,hurl:0,roll:0,power:false,x:bad?4.9:-4.9,z:bad?-1:1,y:1.12,yaw:bad?-1.36:1.78,walk:0,stride:0,age:0,lift:0,flinch:0,fall:0,hp:bad?140:100,move:null,hand:1}
 }
 function encounter(phase='gate',wave=1,practice=false,site=0){
- return fitGear({phase,site,fractures:[],clock:0,t:0,hero:fighter(false),beast:fighter(true),pits:[],fx:[],cool:0,combo:0,last:-5,wait:1,inv:0,queued:0,blows:0,dodges:0,dodgeAt:-8,shake:0,paused:false},wave,practice)
+ return fitGear({...combatKit(),phase,site,fractures:[],clock:0,t:0,hero:fighter(false),beast:fighter(true),pits:[],fx:[],cool:0,combo:0,last:-5,wait:1,inv:0,queued:0,blows:0,dodges:0,dodgeAt:-8,shake:0,paused:false},wave,practice)
 }
 function openRift(){
  const near=state.page==='home'?-1:nearbyArena(),site=near<0?activeArena():near
@@ -160,7 +169,8 @@ function realmAction(k){
   guardUp(q,true);q.queued=0;q.paused=!q.paused;pressed={};joy={x:0,y:0};touch={};return}
  if(q.paused)return
  if(q.phase==='gate'){
-  if(/^arena[0-3]$/.test(k)){arenaChoice(Number(k.slice(-1)));return}
+  if(/^charm[124]$/.test(k)){equip(q,Number(k.slice(-1)));return}
+  if(/^arena[0-4]$/.test(k)){arenaChoice(Number(k.slice(-1)));return}
   if(k==='pro'||k==='red'){startWave(k==='pro'?2:3,true);return}
   if(k==='first'){startWave(1,false);return}
  }
@@ -174,9 +184,11 @@ function realmAction(k){
   if(q.phase==='gate'){changePhase(q,'rise');riftSound.unlock();riftSound.sound("charge");return}
   if(q.phase==='rise'){changePhase(q,'fight');return}
  }
- if(q.phase!=='fight')return
+ if(q.phase!=='fight'||q.toss)return
+ if(k==='throw'){beginToss(q,false,...realmInput(),true);return}
+ if(k==='power'){ignite(q,true);return}
  if(k==='guard')guardDown(q)
- if(k==='pulse')castPulse(q,true)
+ if(k==='pulse')castPulse(q,true,...realmInput())
  if(k==='jab')q.queued=q.hero.move ? .28 : .88
  if(k==='dash'&&q.cool<=0){
   let h=q.hero,b=q.beast
@@ -187,6 +199,7 @@ function realmAction(k){
  }
 }
 function dashHero(q,a){
+ if(q.toss)return
  let h=q.hero
  guardUp(q,true);q.queued=0
  h.move={kind:'dash',len:.34,contact:.15,a};h.age=0;q.inv=1.02;q.cool=1.32
@@ -215,20 +228,30 @@ function duelTick(q,dt,dx,dz,fire,sound=false){
  q.powerCD=max(0,q.powerCD-dt)
  h.guarding=q.gear>0&&q.inv<=0&&(q.held||q.t<=q.holdUntil+1e-8)
  if(h.guarding){fire=false;q.queued=0;dx*=.32;dz*=.32}
- if(q.t-q.pulseAt>=.21&&!q.pulsed){
-  q.pulsed=true;hitPulse(q,sound)
+ q.throwCD=max(0,q.throwCD-dt)
+ travelWave(q,sound)
+ if(q.toss){
+  throwStep(q,dt,sound)
+  if(!h.hp||!b.hp)finishDuel(q,sound)
+  return
  }
  for(let a of [h,b]){
   a.flinch=max(0,a.flinch-dt)
   if(a.move&&(a.age+=dt)>=a.move.len)a.move=null
  }
  let d=max(.01,hypot(b.x-h.x,b.z-h.z)),x=(b.x-h.x)/d,z=(b.z-h.z)/d
- h.yaw=atan2(x,z)
- if(!b.move)b.yaw=h.yaw+PI
+ h.yaw=h.move?.direction??(h.move?.kind==='nova'&&q.cast?atan2(q.cast.dx,q.cast.dz):atan2(x,z))
+ if(!b.move)b.yaw=atan2(-x,-z)
  if(h.move?.kind==='dash')moveBody(h,17*sin(h.move.a),17*cos(h.move.a),dt)
  else if(!h.move){
   if(fire||q.queued>0){
-   if(d>4.25&&hypot(dx,dz)<.1){dx=x;dz=z}
+   const mag=hypot(dx,dz)
+   const aimed=mag>.28&&firstWall(q,h.x,h.z,dx/mag,dz/mag,3.87,.48,h.y+4.1)
+   if(aimed&&((dx*x+dz*z)/mag<.72||d>4.58)){
+    startMove(h,'jab',.49,.24);h.move.combo=1;h.move.direction=atan2(dx,dz);q.queued=0
+    h.yaw=h.move.direction;dx=dz=0
+    if(sound)riftSound.sound('swing',.33)
+   }else if(d>4.25&&mag<.1){dx=x;dz=z}
    else if(d<=4.58){
     q.queued=0
     const num=q.t-q.last<1.12?q.combo%3+1:1
@@ -245,9 +268,11 @@ function duelTick(q,dt,dx,dz,fire,sound=false){
   moveBody(b,0,0,dt)
   if(!b.move&&q.wait<=0){
    const red=q.wave>=3&&(q.swings%3===0||(q.wave>=5&&q.swings%3===2))
-   const delay=red?.96:max(.71,.98-.032*(q.wave-1))
+   const snatch=!q.cinematic&&!red&&q.swings%3===1
+   const delay=snatch?1.03:red?.96:max(.71,.98-.032*(q.wave-1))
    startMove(b,'quake',delay+.69,delay)
-   b.move.red=red;q.swings++
+   b.move.red=red;b.move.snatch=snatch;q.swings++
+   if(snatch&&sound)fishTone([311,415,622])
    if(red&&sound)fishTone([330,247,165])
    if(sound)riftSound.sound("growl",.54)
    q.target={x:h.x,z:h.z};q.wait=max(1.88,2.49-(q.wave-1)*.07)
@@ -255,33 +280,56 @@ function duelTick(q,dt,dx,dz,fire,sound=false){
  }
  if(h.move?.kind==='jab'&&h.age>=h.move.contact&&!h.move.hit){
   h.move.hit=true
-  if(d<5.36){
+  const wall=firstWall(q,h.x,h.z,sin(h.yaw),cos(h.yaw),3.87,.48,h.y+4.1)
+  if(h.move.direction!==undefined||wall&&wall.dist<=d-1.24)smash(q,wall,'fist',sound)
+  else if(d<5.36){
    q.combo=h.move.combo;q.last=q.t;q.blows++
-   if(q.combo===3)arenaBreak(q)
-   let harm=(q.combo===3?14:8)+q.gear*2
+   if(q.combo===3&&q.site===3)arenaBreak(q)
+   let harm=boosted(q,(q.combo===3?14:8)+q.gear*2)
    b.hp=max(0,b.hp-harm);b.flinch=q.combo===3?.275:.158
    q.stop=q.combo===3?.084:.031;q.impact={at:q.t,harm,n:q.combo}
    if(sound&&q.combo===3)riftSound.sound('quake',.36)
-   if(!b.stun){let k=q.combo===3?.72:.23;b.x+=x*k;b.z+=z*k}
+   if(!b.stun){
+    const k=q.combo===3?(h.power?2.5:1.56):.23
+    const hit=firstWall(q,b.x,b.z,x,z,k,1.45)
+    if(hit&&q.combo===3)smash(q,hit,'knockback',sound)
+    b.x+=x*k;b.z+=z*k
+   }
    burst(q,b.x-x*1.5,q.combo===3?5.9:4.91,b.z-z*1.5,q.combo===3?0xffb02d:0x64fff8,q.combo===3?1.45:1)
    if(sound)riftSound.sound("punch",q.combo===3?.88:.57)
   }
  }
- if(b.move&&b.move.red&&!b.move.hit)q.target={x:h.x,z:h.z}
- if(b.move&&b.age>=b.move.contact&&!b.move.hit&&b.hp>0)resolveStrike(q,sound)
+ if(b.move&&(b.move.red||b.move.snatch)&&!b.move.hit){
+  q.target={x:h.x,z:h.z};b.yaw=atan2(-x,-z)
+ }
+ if(b.move&&b.age>=b.move.contact&&!b.move.hit&&b.hp>0){
+  if(b.move.snatch){
+   b.move.hit=true
+   if(q.inv>0)didDodge(q,false,sound)
+   else if(hypot(h.x-b.x,h.z-b.z)<5.62){beginToss(q,true,0,0,sound);return}
+  }else resolveStrike(q,sound)
+ }
  d=hypot(b.x-h.x,b.z-h.z)
  if(d<3.42){let gap=(3.42-d)/2;h.x-=gap*x;h.z-=gap*z;b.x+=gap*x;b.z+=gap*z}
  for(let a of [h,b]){
   a.x=clamp(a.x,-10.24,10.24);a.z=clamp(a.z,q.site===1?-8.2:q.site===3?-10:-15,15)
+  avoidWalls(q,a)
   a.y=lerp(a.y,level(q,a.x,a.z),clamp(11*dt))
  }
+ lowHealth(q)
+ if(!b.hp||!h.hp)finishDuel(q,sound)
+}
+function finishDuel(q,sound){
+ const h=q.hero,b=q.beast
  if(!b.hp||!h.hp){
-  guardUp(q,true);b.stun=0;q.title=awardName(q);q.win=!b.hp;h.move=b.move=null;q.duration=q.t;q.phase='finish';q.inv=0;q.endTime=0
+  for(const a of [h,b])a.roll=a.lift=a.hoist=a.hurl=0
+  q.toss=null;guardUp(q,true);b.stun=0;q.title=awardName(q);q.win=!b.hp;h.move=b.move=null;q.duration=q.t;q.phase='finish';q.inv=0;q.endTime=0
   if(sound)riftSound.sound(q.win?'win':'loss')
  }
 }
 function finishTick(q,dt){
  q.t+=dt;q.endTime+=dt
+ travelWave(q,false)
  let fallen=q.win?q.beast:q.hero
  fallen.fall=min(1.5,q.endTime)
  q.shake=max(0,q.shake-dt)
@@ -309,7 +357,7 @@ function drawRealm(q,t){
  centre.fromArray(arenas[site].at);m.root.position.copy(centre)
  if(m.site!==site){
   m.site=site;ren.shadowMap.needsUpdate=true
-  m.gate.position.set(site===1?1.3:site===3?-7:0,site===1?20.5:site===3?16:13.45,site===2?-19:-25.6)
+  m.gate.position.set(site===1?1.3:site===3?-7:0,site===1?20.5:site===3?16:13.45,site===4?-13.65:site===2?-19:-25.6)
   m.rings[0].children.forEach(o=>o.material.color.set(arenas[site].color))
   m.rocks.forEach((o,i)=>o.material.color.set(site===2?[0xadffff,0x40d9fb,0xffffff][i%3]:[0x304663,0x7977a2,0xf35c31][i%3]))
   m.rocks.forEach(o=>o.material.emissive.set(site===2?0x32aaca:0x000000))
@@ -330,13 +378,14 @@ function drawRealm(q,t){
   obj.rotation.set(a*3,t*.34+i,t*.31+i);obj.scale.setScalar((.19+.09*(i%7))*(closing?factor:1))
  })
  stageArchitecture(m,q,t,factor)
- m.platform.visible=site!==2&&factor>.01;m.platform.scale.y=max(.001,factor)
+ drawCity(m,q,t,factor,closing)
+ m.platform.visible=site===4||site!==2&&factor>.01;m.field.material.userData.city.value=site===4?1:0;m.platform.scale.y=site===4?1:max(.001,factor)
  if(m.platform.visible&&(m.pitRef!==q.pits||m.count!==q.pits.length))sculpt(q)
  if(atGate||rise||closing){
-  const p=worldAt(h.x,1.12*factor,h.z)
+  const p=worldAt(h.x,1.12*(site===4?1:factor),h.z)
   studentModel.pose(p.x,p.y,p.z+.018,.42,false,0,0,0,t)
   studentModel.root.visible=reveal<.083
-  h.y=1.12*factor;b.y=1.12*factor
+  h.y=1.12*(site===4?1:factor);b.y=h.y
  }else studentModel.root.visible=false
  drawGear(m.extras,q,t,reveal,closing)
  m.rig(0,h,t,reveal<.083?0:reveal);m.rig(1,b,t,rise?ease((q.t-1.17)/1.09):closing?1-ease(q.t/.8):reveal)
@@ -351,9 +400,9 @@ function drawRealm(q,t){
  }
  m.warning.visible=!!b.move&&!b.move.hit&&b.move.kind==='quake'
  if(m.warning.visible){
-  let c=b.move.red?0xff1239:0xffc538
+  let c=b.move.snatch?0xce65ff:b.move.red?0xff1239:0xffc538
   for(let part of m.warning.children)part.material.color.set(c)
-  m.charge.material.color.set(!b.move.red&&b.move.contact-b.age<=perfectTime?0xffffff:c)
+  m.charge.material.color.set(!b.move.red&&!b.move.snatch&&b.move.contact-b.age<=perfectTime?0xffffff:c)
   let p=q.target; m.warning.position.set(p.x,1.217,p.z);m.warning.scale.setScalar(4.26)
   m.charge.scale.setScalar(clamp(b.age/b.move.contact));m.fill.material.opacity=.24+.1*sin(t*22)
  }
@@ -387,15 +436,16 @@ function drawRealm(q,t){
   mirrorView([h.x-2.3*reveal-1.28,1.03+7.73*reveal,h.z+1.75+13*reveal],[h.x+.51+2*reveal,.62+4.33*reveal,h.z-1.22],48)
  }else if(atGate||rise){
   let s=rise?ease(q.t/2.75):0
-  if(atGate&&site){
-   const dist=portrait?32:29
-   mirrorView([sin(t*.24)*4,site===2?9:6,dist],[0,site===2?6:site===1?11.4:9,-9],portrait?49:48,portrait?0:.21)
+  if((atGate||site===4&&rise)&&site){
+   const dist=(portrait?32:29)-s*8
+   mirrorView([sin(t*.24)*4,site===2?9:site===4?10:6,dist],[0,site===2?6:site===1?11.4:9,-9],portrait?49:48,portrait?0:.21)
   }else mirrorView([h.x-.57-2.15*s,.83+7.83*s,h.z+2.08+11.77*s],[h.x+.22+4.48*s,1.02+3.87*s,h.z-1.56],48,.09)
  }else{
   const x=(h.x+b.x)*.5,z=(h.z+b.z)*.5
   const kick=q.impact?clamp(1-(q.t-q.impact.at)/.22):0
-  const r=(site===1||site===3?3.1:0)+max(14.6,10.8+hypot(h.x-b.x,h.z-b.z)*.9)-kick*(q.impact?.n===3?1.14:.41)
+  const pull=clamp(max(h.lift,b.lift)/3.3)
+  const r=5*pull+(site===1||site===3||site===4?3.1:0)+max(14.6,10.8+hypot(h.x-b.x,h.z-b.z)*.9)-kick*(q.impact?.n===3?1.14:.41)
   let jiggle=q.shake*sin(93*t)
-  mirrorView([x+.09+jiggle,8.77+r*.164,z+r*(portrait?1.42:1)],[x,(site===1||site===3?5.85:4.49)+jiggle*.57,z],portrait?45:48)
+  mirrorView([x+.09+jiggle,(site===4?6.15:8.77)+r*.164+pull*2,z+r*(portrait?1.42:1)],[x,(site===1||site===3||site===4?5.85:4.49)+1.47*pull+jiggle*.57,z],portrait?45:48)
  }
 }

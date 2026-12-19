@@ -162,7 +162,7 @@ function paint(){
  if(state.page==='sky')dayMenu()
  if(state.page==='map')mapPage()
  if(state.page==='stops')stationsUI()
- if(state.page==='tour'){if(music===echoesTrack)echoes.titles();else if(music===featureTrack)feature.titles();else reel()}
+ if(state.page==='tour'){if(music===cityTrack)echoes.titles(true);else if(music===echoesTrack)echoes.titles();else if(music===featureTrack)feature.titles();else reel()}
  if(state.page==='intro')storyHUD()
  if(!campusMenu&&!['tour','intro'].includes(state.page))medalBanner()
 }

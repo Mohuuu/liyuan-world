@@ -311,6 +311,37 @@ function pose(a){
    a.elbows[i].rotation.set(-1.49,-.58*s,-.42*s)
   }
  }
+ if(d?.snatch&&!d.hit){
+  const reach=fade(t,0,sw)
+  chest.rotation.x=.24+.32*reach;waist.position.y-=.43*reach
+  a.arms.forEach((arm,i)=>{
+   const side=i?1:-1
+   arm.rotation.set(-1.05-.44*reach,-side*(.7-.54*reach),side*(.92-.38*reach))
+   a.elbows[i].rotation.set(-.61,-side*.25,-side*.49)
+  })
+ }
+ if(a.hoist||a.hurl){
+  const u=a.hoist,k=a.hurl
+  chest.rotation.x=-.48*u+.93*k;head.rotation.x=-.65*chest.rotation.x
+  waist.position.y+=.33*u-.75*k
+  waist.rotation.y=-.29*u+.43*k
+  for(let j=0;j<2;j++){
+   const s=j?1:-1
+   a.arms[j].rotation.set(-1.22-1.48*u+1.07*k,-.09*s,s*(.17+.15*k))
+   a.elbows[j].rotation.set(-.63+.54*k,-.36*s,-s*.29)
+   a.legs[j].rotation.x+=s*(.27*u+.23*k)
+  }
+ }
+ if(a.roll){
+  waist.rotation.x=-a.roll
+  chest.rotation.x=.29;head.rotation.x=.26
+  a.arms.forEach((arm,i)=>{
+   const s=i?1:-1
+   arm.rotation.set(-.63-.34*s,-s*.41,s*(.91+.41*sin(worldTime*11)))
+   a.elbows[i].rotation.x=-.52
+   a.legs[i].rotation.x=-.46+.31*s;a.knees[i].rotation.x=1.09-.36*s
+  })
+ }
  if(bad){
   a.tails[0].forEach((seg,j)=>{seg.rotation.y=(.122+.069*sin(worldTime*2.43-j*.33))*(j<4?1:-.65);seg.rotation.x=(j===0?-.58+.77*b-.32*h:j<=2?.024:.089)+.034*sin(worldTime*3-j*.42)})
  }else a.tails.forEach((chain,n)=>chain.forEach((seg,j)=>{
@@ -360,18 +391,19 @@ function pose(a){
   let a=heroes[i]
   Object.assign(a,v)
   a.root.scale.setScalar(max(.0001,scale)*(i?1.14:1))
-  const mode=a.bad?(a.move?.red&&!a.move.hit?3:a.stun>0?4:0):a.tier
+  const mode=a.bad?(a.move?.red&&!a.move.hit?3:a.stun>0?4:0):a.power?5+a.tier:a.tier
   if(a.style!==mode){
    a.style=mode
    for(let bin of Object.values(a.mesh.bins))for(let part of bin){
     part.baseTint??=part.tint.getHex()
     const c=part.baseTint
-    part.visible=!part.tier||mode>=part.tier
+    part.visible=!part.tier||a.tier>=part.tier
     let tint=c
     if(mode===1)tint=c===blue?0xdbf1ff:c===sea?0x0dbfae:c===white?0xffad2f:c===metal?0x225488:c
     if(mode===2)tint=c===blue?0x8d4aff:c===sea?0x722edd:c===white?0xffcd50:c===aqua?0xffed86:c===metal?0xdcabff:c
     if(mode===3)tint=part.lit?(c===0xffae00?0xfffc92:0xff1128):c===night?0x5b0c26:c===lava?0xe72c32:c
     if(mode===4)tint=part.lit?0xfff4a1:c===night?0x685878:c
+    if(mode>=5)tint=part.lit?0xffed72:c===blue?0xda321b:c===sea?0xac1220:c===metal?0x68242b:c===white?0xff9f27:c===aqua?0xffdc66:c
     part.tint.set(tint)
    }
   }

@@ -171,7 +171,7 @@ function camera(){
  coach.root.visible=true;coach.rider.visible=s.aboard&&!s.first;busPose(line)
  if(s.page==='home'||s.page==='map'&&!s.z||s.page==='stops'&&!s.z){splash(elapsed);return}
  if(s.page==='intro'){storyShot(s.time);return}
- if(s.page==='tour'){if(music===echoesTrack)echoes.cameraAt(s.time);else if(music===featureTrack)feature.cameraAt(s.time);else shot(s.time);return}
+ if(s.page==='tour'){if(music===cityTrack)cityFilm.cameraAt(s.time);else if(music===echoesTrack)echoes.cameraAt(s.time);else if(music===featureTrack)feature.cameraAt(s.time);else shot(s.time);return}
  if(hypot(s.x-angler.x,s.y-angler.y)<110){
   lakeRig.root.visible=true;lakeRig.rig.visible=false;swim(elapsed);swanScene(elapsed)
  }

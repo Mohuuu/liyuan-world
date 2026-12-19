@@ -7,6 +7,7 @@ function scriptedDuel(t,key='dream',site=0){
  const index=key+'-'+site
  if(!tracks.has(index)){
   const q=encounter('fight',key==='start'?1:key==='guard'||key==='perfect'?2:3,false,site)
+  q.cinematic=true
   const cache=[]
   for(let j=0;j<=1680;j++){
    if(j%2===0)cache.push(JSON.stringify(q))
@@ -62,7 +63,7 @@ const captions=[
  ['直拳，摆拳，重击','起始套   /   抓住距离，打完一整套。','连 击'],
  ['等这一瞬白光','职业套   /   完美格挡，反击窗口 2.6 秒。','格 挡'],
  ['红光，闪开！','第三波起，红光重击无法格挡。','闪 避'],
- ['双掌蓄能','梦幻套   /   轰开镜像楼。','发 波'],
+ ['双掌蓄能','梦幻套   /   直线发波。','发 波'],
  ['守住这一波','裂缝里，还有更强的对手。','决 胜'],
  ['有封信，寄给你','听说落日下的文山湖，听得懂车铃。','彩 蛋'],
  ['集齐三冠','荔园全才   ×   破晓守望者   ×   荔园实业家','荣 誉'],
