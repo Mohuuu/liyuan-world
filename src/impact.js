@@ -129,6 +129,7 @@ function beginToss(q,enemy,dx=0,dz=0,audio=false){
  if(q.toss||q.paused||q.phase!=='fight')return false
  const a=enemy?q.beast:q.hero,v=enemy?q.hero:q.beast
  if(!enemy){
+  if(v.lift>1.8){tell(q,'等夜鸢落地再抓！');return false}
   if(q.throwCD>0){tell(q,'投掷冷却中');return false}
   if(v.move&&!v.move.hit&&(v.move.red||v.move.snatch)){tell(q,'先闪开这次攻击');return false}
   if(hypot(a.x-v.x,a.z-v.z)>5.65){tell(q,'再靠近一点，才能抓住对手');return false}
@@ -200,4 +201,53 @@ function throwStep(q,dt,audio){
   }
  }
  v.y=level(q,v.x,v.z)
+}
+
+const rivals=['烬脊兽','潮钳','夜鸢']
+function signature(q){return q.beast.species&&q.swings%3===0}
+function windup(q,red,snatch,sound){
+ const b=q.beast,h=q.hero,tech=signature(q)?(b.species===1?'charge':'dive'):''
+ const delay=tech==='dive'?1.48:tech==='charge'?1.18:snatch?1.03:red?.96:max(.71,.98-.032*(q.wave-1))
+ startMove(b,'quake',delay+.69,delay)
+ const [vx,vz]=aimVector(b,h,0,0)
+ Object.assign(b.move,{red,snatch,tech,x:b.x,z:b.z,vx,vz,travel:max(0,hypot(h.x-b.x,h.z-b.z)-2.75)})
+ b.yaw=atan2(vx,vz);q.swings++
+ q.target={x:h.x,z:h.z};q.wait=tech?delay+1.44:max(1.88,2.49-(q.wave-1)*.07)
+ if(sound){
+  if(tech)fishTone(tech==='charge'?[234,175,131]:[932,1318,1760])
+  if(snatch)fishTone([311,415,622])
+  if(red)fishTone([330,247,165])
+  riftSound.sound('growl',.54)
+ }
+}
+function specialMotion(q,sound){
+ const b=q.beast,m=b.move,v=clamp(b.age/m.contact),air=m.tech==='dive'
+ const slide=ease((v-(air?.51:.66))/(air?.49:.34))
+ b.x=m.x+m.vx*m.travel*slide;b.z=m.z+m.vz*m.travel*slide
+ b.lift=air?5.2*ease(v/.37)*(1-ease((v-.72)/.28)):0
+ if(slide>0&&!m.launch){
+  m.launch=true;if(sound)riftSound.sound('dash',.85)
+ }
+ if(!air&&slide>0&&b.age>(m.trailAt||0)){
+  m.trailAt=b.age+.083
+  q.fx.push({x:b.x,y:b.y+.15,z:b.z,c:0x53fff8,size:.48,time:q.t})
+  if(q.fx.length>6)q.fx.shift()
+ }
+}
+// The crab hits a lane. The owl's marker remains where it first spotted the player.
+function outsideHit(q,m){
+ const p=q.target,h=q.hero
+ if(m.tech==='charge'){
+  const x=h.x-m.x,z=h.z-m.z,k=clamp(x*m.vx+z*m.vz,0,m.travel+2.75)
+  return hypot(x-k*m.vx,z-k*m.vz)>2.28
+ }
+ return (!m.red||!!m.tech)&&hypot(h.x-p.x,h.z-p.z)>(m.tech==='echo'?3.05:4.26)
+}
+function afterDive(q,m,sound){
+ if(m.tech!=='dive'||q.beast.stun>0||!q.hero.hp)return
+ const b=q.beast
+ startMove(b,'quake',1.64,1.08)
+ b.move.tech='echo';b.move.red=false
+ q.target={x:q.hero.x,z:q.hero.z};q.wait=2.32
+ if(sound)fishTone([784,587])
 }

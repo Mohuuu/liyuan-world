@@ -146,7 +146,7 @@ function fighter(bad){
  return {bad,hoist:0,hurl:0,roll:0,power:false,x:bad?4.9:-4.9,z:bad?-1:1,y:1.12,yaw:bad?-1.36:1.78,walk:0,stride:0,age:0,lift:0,flinch:0,fall:0,hp:bad?140:100,move:null,hand:1}
 }
 function encounter(phase='gate',wave=1,practice=false,site=0){
- return fitGear({...combatKit(),phase,site,fractures:[],clock:0,t:0,hero:fighter(false),beast:fighter(true),pits:[],fx:[],cool:0,combo:0,last:-5,wait:1,inv:0,queued:0,blows:0,dodges:0,dodgeAt:-8,shake:0,paused:false},wave,practice)
+ return fitGear({...combatKit(),practiceRival:1,phase,site,fractures:[],clock:0,t:0,hero:fighter(false),beast:fighter(true),pits:[],fx:[],cool:0,combo:0,last:-5,wait:1,inv:0,queued:0,blows:0,dodges:0,dodgeAt:-8,shake:0,paused:false},wave,practice)
 }
 function openRift(){
  const near=state.page==='home'?-1:nearbyArena(),site=near<0?activeArena():near
@@ -169,6 +169,7 @@ function realmAction(k){
   guardUp(q,true);q.queued=0;q.paused=!q.paused;pressed={};joy={x:0,y:0};touch={};return}
  if(q.paused)return
  if(q.phase==='gate'){
+  if(/^rival[012]$/.test(k)){q.practiceRival=Number(k.at(-1));return}
   if(/^charm[124]$/.test(k)){equip(q,Number(k.slice(-1)));return}
   if(/^arena[0-4]$/.test(k)){arenaChoice(Number(k.slice(-1)));return}
   if(k==='pro'||k==='red'){startWave(k==='pro'?2:3,true);return}
@@ -181,7 +182,7 @@ function realmAction(k){
   }
  }
  if(k==='enter'){
-  if(q.phase==='gate'){changePhase(q,'rise');riftSound.unlock();riftSound.sound("charge");return}
+  if(q.phase==='gate'){q.beast.species=(q.wave-1)%3;changePhase(q,'rise');riftSound.unlock();riftSound.sound("charge");return}
   if(q.phase==='rise'){changePhase(q,'fight');return}
  }
  if(q.phase!=='fight'||q.toss)return
@@ -263,33 +264,29 @@ function duelTick(q,dt,dx,dz,fire,sound=false){
   moveBody(h,dx*6.82,dz*6.82,dt)
  }else moveBody(h,0,0,dt)
  if(b.stun>0)moveBody(b,0,0,dt)
- else if(!b.move&&d>4.05)moveBody(b,-x*q.chase,-z*q.chase,dt)
+ else if(!b.move&&d>(signature(q)?12.8:4.05))moveBody(b,-x*q.chase,-z*q.chase,dt)
  else{
   moveBody(b,0,0,dt)
   if(!b.move&&q.wait<=0){
    const red=q.wave>=3&&(q.swings%3===0||(q.wave>=5&&q.swings%3===2))
    const snatch=!q.cinematic&&!red&&q.swings%3===1
-   const delay=snatch?1.03:red?.96:max(.71,.98-.032*(q.wave-1))
-   startMove(b,'quake',delay+.69,delay)
-   b.move.red=red;b.move.snatch=snatch;q.swings++
-   if(snatch&&sound)fishTone([311,415,622])
-   if(red&&sound)fishTone([330,247,165])
-   if(sound)riftSound.sound("growl",.54)
-   q.target={x:h.x,z:h.z};q.wait=max(1.88,2.49-(q.wave-1)*.07)
+   windup(q,red,snatch,sound)
   }
  }
+ if(!b.move)b.lift=0
+ else if(!b.move.hit&&['charge','dive'].includes(b.move.tech))specialMotion(q,sound)
  if(h.move?.kind==='jab'&&h.age>=h.move.contact&&!h.move.hit){
   h.move.hit=true
   const wall=firstWall(q,h.x,h.z,sin(h.yaw),cos(h.yaw),3.87,.48,h.y+4.1)
   if(h.move.direction!==undefined||wall&&wall.dist<=d-1.24)smash(q,wall,'fist',sound)
-  else if(d<5.36){
+  else if(d<5.36&&b.lift<2.6){
    q.combo=h.move.combo;q.last=q.t;q.blows++
    if(q.combo===3&&q.site===3)arenaBreak(q)
    let harm=boosted(q,(q.combo===3?14:8)+q.gear*2)
    b.hp=max(0,b.hp-harm);b.flinch=q.combo===3?.275:.158
    q.stop=q.combo===3?.084:.031;q.impact={at:q.t,harm,n:q.combo}
    if(sound&&q.combo===3)riftSound.sound('quake',.36)
-   if(!b.stun){
+   if(!b.stun&&!b.move?.tech){
     const k=q.combo===3?(h.power?2.5:1.56):.23
     const hit=firstWall(q,b.x,b.z,x,z,k,1.45)
     if(hit&&q.combo===3)smash(q,hit,'knockback',sound)
@@ -299,7 +296,7 @@ function duelTick(q,dt,dx,dz,fire,sound=false){
    if(sound)riftSound.sound("punch",q.combo===3?.88:.57)
   }
  }
- if(b.move&&(b.move.red||b.move.snatch)&&!b.move.hit){
+ if(b.move&&!b.move.tech&&(b.move.red||b.move.snatch)&&!b.move.hit){
   q.target={x:h.x,z:h.z};b.yaw=atan2(-x,-z)
  }
  if(b.move&&b.age>=b.move.contact&&!b.move.hit&&b.hp>0){
@@ -307,10 +304,10 @@ function duelTick(q,dt,dx,dz,fire,sound=false){
    b.move.hit=true
    if(q.inv>0)didDodge(q,false,sound)
    else if(hypot(h.x-b.x,h.z-b.z)<5.62){beginToss(q,true,0,0,sound);return}
-  }else resolveStrike(q,sound)
+  }else{const m=b.move;resolveStrike(q,sound);afterDive(q,m,sound)}
  }
  d=hypot(b.x-h.x,b.z-h.z)
- if(d<3.42){let gap=(3.42-d)/2;h.x-=gap*x;h.z-=gap*z;b.x+=gap*x;b.z+=gap*z}
+ if(d<3.42&&b.lift<2){let gap=(3.42-d)/2;h.x-=gap*x;h.z-=gap*z;b.x+=gap*x;b.z+=gap*z}
  for(let a of [h,b]){
   a.x=clamp(a.x,-10.24,10.24);a.z=clamp(a.z,q.site===1?-8.2:q.site===3?-10:-15,15)
   avoidWalls(q,a)
@@ -403,9 +400,10 @@ function drawRealm(q,t){
   let c=b.move.snatch?0xce65ff:b.move.red?0xff1239:0xffc538
   for(let part of m.warning.children)part.material.color.set(c)
   m.charge.material.color.set(!b.move.red&&!b.move.snatch&&b.move.contact-b.age<=perfectTime?0xffffff:c)
-  let p=q.target; m.warning.position.set(p.x,1.217,p.z);m.warning.scale.setScalar(4.26)
+  let p=q.target; m.warning.position.set(p.x,1.217,p.z);m.warning.scale.setScalar(b.move.tech==='charge'?2.28:b.move.tech==='echo'?3.05:4.26)
   m.charge.scale.setScalar(clamp(b.age/b.move.contact));m.fill.material.opacity=.24+.1*sin(t*22)
  }
+ specialWarning(m,q)
  const pit=q.pits.at(-1),age=pit?q.t-pit.time:5
  for(let i=0;i<m.rocks.length;i++){
   const o=m.rocks[i],a=i*2.4

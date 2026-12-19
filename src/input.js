@@ -1,11 +1,13 @@
 const classicTrack=document.getElementById('music'),featureTrack=document.getElementById('promo')
 const echoesTrack=document.getElementById('echoes')
 const cityTrack=document.getElementById('cityTrack')
-let music=cityTrack
+const freshTrack=document.getElementById('freshTrack')
+let music=freshTrack
 function frame(){
  if(state.page!=='play'||pocket){campusMenu=false;releaseLook()}
  if(state.page!=='play'||delivery)guide=null
  if(letterRig)letterRig.visible=false
+ resetCast()
  if(flock)flock.group3.visible=false
  const wasInHall=hall.visible,wasDepot=yard.root.visible
  yard.root.visible=magicFish.visible=false;mealBag.visible=!!delivery&&state.page==='play'
@@ -24,7 +26,7 @@ function frame(){
  renderWorld();paint()
 }
 async function start(){
- lights();resize();await Promise.all([unpack(),plan.decode()]);initTraffic();initLake();initHall();initRift();initDay();initDepot()
+ lights();resize();await Promise.all([unpack(),plan.decode(),initCard()]);initTraffic();initLake();initHall();initRift();initDay();initDepot();initFair()
  try{stamps=new Set(JSON.parse(playerStore.getItem('lyw2')||'[]'))}catch{}
  loadSlots();if(logbook.shop&&!goodShop(logbook.shop))delete logbook.shop
  if(honors.last==='赤光破晓者'&&honors.best>=3)shop().parry=true
@@ -54,7 +56,7 @@ function loop(t){
  if(state.page==='tour'){
   state.time+=dt
   if(music.currentTime>.05&&!music.paused)state.time=music.currentTime
-  if(state.time>=((music===echoesTrack||music===cityTrack)?30:music===featureTrack?40:60))action('home')
+  if(state.time>=((music===freshTrack||music===echoesTrack||music===cityTrack)?30:music===featureTrack?40:60))action('home')
  }
  if(state.page==='swans')feedTick(dt)
  if(state.page==='fish'&&!fishing.book)fishTick(dt)
@@ -120,13 +122,16 @@ function doAction(k){
  if((k==='watchBirds'||k==='watchRift')&&state.page==='tour'){
   music.pause();state.page='home';action(k==='watchBirds'?'swans':'rift');return
  }
+ if(k==='watchFresh'&&state.page==='tour'){
+  music.pause();state.page='home';startStory(firstVisit());return
+ }
  if(k==='watchCity'&&state.page==='tour'){
   music.pause();state.page='home';action('rift');arenaChoice(4);return
  }
- if(k==='tour'||k==='classic'||k==='previous'||k==='echoes'){
+ if(k==='city'||k==='tour'||k==='classic'||k==='previous'||k==='echoes'){
   const start=state.page!=='tour'
   const mute=start?!prefs.sound:music.muted,level=start?volume():music.volume
-  music.pause();music=k==='classic'?classicTrack:k==='previous'?featureTrack:k==='echoes'?echoesTrack:cityTrack
+  music.pause();music=k==='classic'?classicTrack:k==='previous'?featureTrack:k==='echoes'?echoesTrack:k==='city'?cityTrack:freshTrack
   music.muted=mute;music.volume=level;state.page='tour';state.time=0;music.currentTime=0
   music.play().catch(()=>{})
  }

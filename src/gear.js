@@ -15,7 +15,9 @@ function fitGear(q,wave,practice){
  return q
 }
 function startWave(wave,practice,site=duel.site){
+ const rival=duel.practiceRival
  resetInput();duel=encounter('rise',wave,practice,site)
+ duel.practiceRival=rival;duel.beast.species=practice?rival:(wave-1)%3
  riftSound.unlock();riftSound.sound('charge')
 }
 function awardName(q){
@@ -28,6 +30,7 @@ function awardName(q){
 function saveHonor(q){
  if(q.paid||q.practice)return
  if(q.win&&q.wave>=3&&q.perfects&&q.redDodges){shop().parry=true;saveLog()}
+ q.rescue=q.win&&!honors.best
  q.paid=true;honors.count++;honors.last=q.title
  if(q.win){honors.best=max(honors.best,q.wave);honors.site=nextArena(q.site)}
  try{playerStore.setItem(honorKey,JSON.stringify(honors))}catch{honorSaved=false}
@@ -46,7 +49,7 @@ function guardUp(q,hard=false){
 function resolveStrike(q,audio){
  const b=q.beast,h=q.hero,m=b.move,p=q.target
  m.hit=true
- const dodge=q.inv>0||(!m.red&&hypot(h.x-p.x,h.z-p.z)>=4.26)
+ const dodge=q.inv>0||outsideHit(q,m)
  if(!dodge&&!m.red&&h.guarding){
   q.blocks++;q.blockedAt=q.t
   if(q.t-q.guardAt<=perfectTime+1e-8){
@@ -61,14 +64,14 @@ function resolveStrike(q,audio){
   replenish(q,2,audio)
   return
  }
- const radius=m.red?4.12:3.54
+ const radius=m.tech==='charge'?2.28:m.tech==='echo'?3.05:m.red?4.12:3.54
  impactPit(q,p.x,p.z,radius)
  slamWalls(q,p.x,p.z,radius,audio)
  burst(q,p.x,1.4,p.z,m.red?0xff1239:0xffc538,1.52)
  if(audio)riftSound.sound('quake',.85)
  if(dodge){didDodge(q,m.red,audio);return}
  if(m.red){q.redHit=q.t;guardUp(q,true)}
- h.hp=max(0,h.hp-(m.red?q.damage+22:q.damage));h.flinch=.36;h.move=null
+ h.hp=max(0,h.hp-(m.red?q.damage+22:m.tech==='echo'?round(q.damage*.57):q.damage));h.flinch=.36;h.move=null
  const [dx,dz]=aimVector(b,h,0,0)
  smash(q,firstWall(q,h.x,h.z,dx,dz,1.46,1.32),'knockback',audio)
  h.x+=dx*1.46;h.z+=dz*1.46;lowHealth(q)

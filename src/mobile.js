@@ -47,7 +47,7 @@ function phoneHome(){
  brand(left,32,.89)
  txt('深圳大学  ·  粤海校区',W-34,52,21,paper,700,'right',sans,4)
  txt('荔园世界',left-3,top+33,min(portrait?99:(W-w-114)*.226,108),paper,950,'left',serif,10)
- txt('今天也要守护荔园',left,top+115,portrait?31:min(31,(W-w-108)/8),paper,820,'left',sans,7)
+ txt('你的江湖名  ·  '+heroName,left,top+115,portrait?28:min(26,(W-w-108)/17),paper,820,'left',sans,7)
  const wide=(w-g)/2,third=(w-g*2)/3
  phoneKey(recent?'resume':'wander',recent?'继续漫游':firstVisit()?'开始游戏':'漫步荔园',x,y,w*.59,94,lime,'flight',30)
  phoneKey('rift','进入裂缝',x+w*.59+g,y,w*.41-g,94,'#ffae73','rift',25)
@@ -77,7 +77,7 @@ function menuSheet(){
  buttons=[];box(0,0,W,H,0,'#04152594')
  box(x,y,w,h,32,'#0b293afc')
  txt(menuWelcome?'新生指引完成！':delivery?'配送菜单':'校园菜单',x+28,y+46,32,paper,870,'left',serif)
- txt(menuWelcome?'可以自由探索了。试试去文山湖钓鱼吧。':hand?'点击空白处返回':'按 Tab 或 Esc 返回游戏',x+29,y+87,19,uiMint,630)
+ txt(menuWelcome?'去裂缝救小禾，或在校园里找五只纸鸢。':heroName+'    ·    纸鸢  '+featherCount()+' / 5',x+29,y+87,19,uiMint,630)
  phoneIcon('close',x+w-58,y+55,uiMint,32);hit('mobileMenu',x+w-104,y+10,88,88)
  items.forEach(([k,t,icon],i)=>phoneKey(k,t,x+24+i%2*(a+16),y+116+floor(i/2)*89,a,76,i<2?uiMint:'#214557',icon))
 }

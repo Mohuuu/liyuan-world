@@ -101,4 +101,6 @@ function dayScene(){
  lightChanged=shadowDir.distanceTo(lightDir)>.026
  rainField(t,on&&!(state.aboard&&state.first&&!cin)?r:0)
  neighborsAt(on&&p!=='fish',t,on?r:0,cin)
+ fairTick(on&&p!=='fish'&&p!=='swans',t,r,cin)
+ crowdFrame(t,cin)
 }

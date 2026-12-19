@@ -21,6 +21,11 @@ async function identity(token){
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))
  return Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('')
 }
+// Only the public name index and the existing public fields leave the Worker.
+async function publicRow({player,...record}){
+ const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('liyuan-card/'+player)))
+ return {...record,byname:bytes[0]*256+bytes[1]}
+}
 export default {
  async fetch(req,env){
   const url=new URL(req.url)
@@ -54,12 +59,12 @@ export default {
        .bind(player,code,points,waves,profit,crowns).run()
     }
    }
-   const top=DB.prepare(`SELECT code, ${kind} AS score, crowns FROM scores WHERE ${kind}>0 ORDER BY ${kind} DESC,code LIMIT 5`)
-   const mine=DB.prepare(`SELECT code,${kind} AS score,crowns,CASE WHEN ${kind}>0 THEN 1+(SELECT COUNT(*) FROM scores s WHERE s.${kind}>me.${kind}) END AS rank FROM scores me WHERE player=?`).bind(player)
+   const top=DB.prepare(`SELECT player,code, ${kind} AS score, crowns FROM scores WHERE ${kind}>0 ORDER BY ${kind} DESC,code LIMIT 5`)
+   const mine=DB.prepare(`SELECT player,code,${kind} AS score,crowns,CASE WHEN ${kind}>0 THEN 1+(SELECT COUNT(*) FROM scores s WHERE s.${kind}>me.${kind}) END AS rank FROM scores me WHERE player=?`).bind(player)
    const [list,own]=await DB.batch([top,mine])
    let last=-1,rank=0
    const rows=list.results.map((r,i)=>{if(r.score!==last)rank=i+1;last=r.score;return {...r,rank}})
-   return json({kind,rows,mine:own.results[0]||null})
+   return json({kind,rows:await Promise.all(rows.map(publicRow)),mine:own.results[0]?await publicRow(own.results[0]):null})
   }catch{return json({error:'暂时无法读取榜单'},503)}
  }
 }

@@ -207,14 +207,96 @@ function crystal(b,x,y,z,u,v,w,d){
  spike(b,0xff5023,[mix(x,u,.29),mix(y,v,.29),mix(z,w,.29)],[u,v,w],d*.75,d*.75,true)
  spike(b,0xffbc49,[mix(x,u,.66),mix(y,v,.66),mix(z,w,.66)],[u,v,w],d*.37,d*.37,true)
 }
-function actor(bad){
+// Tide crab: nested fan shell, eye stalks, scissor arms and walking legs.
+function buildTide(a){
+ const body=a.chest,face=a.head,deep=0x103342,reef=0x078180,jade=0x1ac4b3,sun=0xff9941
+ a.fins=[];a.claws=[];a.jaw=group(face,0,-.38,.6)
+ orb(body,deep,0,.1,-.24,4.8,3.64,3.67)
+ for(let j=0;j<4;j++)orb(body,j%2?0xc18b52:bone,0,.6-j*.49,1.05,3.01-j*.29,.79,1.22)
+ for(let j=-3;j<=3;j++){
+  const x=j*.69,k=abs(j)
+  gem(body,j%2?jade:reef,x,1.31-k*.18,-.69,1.88,2.74-k*.26,3.3,-.22,0,-.24*j)
+  spike(body,deep,[x,1.84-k*.18,-.76],[x*1.44,3.15-k*.43,-1.47],.84)
+  spike(body,0xffdda1,[x*1.21,2.43-k*.28,-1.08],[x*1.52,3.43-k*.43,-1.6],.51)
+ }
+ orb(face,deep,0,0,.19,2.39,1.56,1.91)
+ gem(face,jade,0,.43,.08,2.77,1.27,2.07)
+ gem(face,0xffea8d,0,.01,1.16,.59,.62,.21,0,0,0,true)
+ for(const s of [-1,1]){
+  const i=+(s>0),p=a.arms[i],f=a.elbows[i],k=a.knees[i]
+  rod(face,reef,[s*.63,.21,.54],[s*1.07,1.11,.92],.38)
+  orb(face,deep,s*1.08,1.12,.91,.91,.89,.91)
+  orb(face,0xffef8c,s*1.16,1.15,1.11,.62,.62,.59,0,0,0,true)
+  orb(face,deep,s*1.22,1.17,1.36,.23,.41,.24)
+  spike(a.jaw,bone,[s*.72,0,0],[s*.18,-.32,.98],.48)
+  orb(p,deep,0,-.63,0,1.27,2.64,1.42)
+  gem(p,jade,.26*s,.03,-.16,1.73,1.74,1.97)
+  orb(f,0xc34e24,0,-.91,.04,1.87,2.6,1.93)
+  orb(f,sun,s*.13,-1.12,.11,1.99,2.09,2.06)
+  for(let j=0;j<3;j++)spike(f,bone,[s*.8,-.6-j*.45,0],[s*1.42,-.64-j*.56,-.29],.43)
+  for(const side of [-1,1]){
+   const claw=group(f,0,-1.66,side*.44);a.claws.push([claw,side])
+   rod(claw,sun,[0,0,0],[0,-1.04,.31*side],1,'cap',.81)
+   spike(claw,0xffebac,[0,-.98,.31*side],[0,-1.88,-.17*side],.73)
+  }
+  orb(a.legs[i],deep,0,-.57,0,1.34,2.16,1.38)
+  orb(k,reef,0,-.7,0,1.32,2.05,1.58)
+  gem(k,jade,0,-1.33,.34,1.75,.72,2.24)
+  for(let j=0;j<2;j++){
+   const leg=group(body,s*1.34,-.34,-.58-j*.88);a.fins.push([leg,s,j])
+   rod(leg,reef,[0,0,0],[s*1.69,.42,-j*.72],.82,'cap')
+   spike(leg,sun,[s*1.69,.42,-j*.72],[s*2.37,-3.29,-.6-j*.8],.74)
+   gem(leg,jade,s*1.69,.42,-j*.72,1,1,1)
+  }
+ }
+}
+// Storm owl: moon-shaped mask, two articulated banks of feathers and gold talons.
+function buildKite(a){
+ const b=a.chest,h=a.head,plum=0x381e61,violet=0x8542ca,pearl=0xefe0ff,light=0xff73c8
+ a.wings=[];a.jaw=group(h,0,-.32,1.05)
+ orb(b,plum,0,0,-.1,3.36,3.78,2.51)
+ for(let j=0;j<4;j++)gem(b,j%2?violet:pearl,0,.82-j*.48,.91,3.28-j*.52,1.72,1.14,-.35)
+ gem(b,light,0,.51,1.67,.51,.87,.28,0,0,0,true)
+ orb(h,plum,0,.34,0,2.96,2.55,2.7)
+ spike(h,gold,[0,.23,1.09],[0,-.51,1.94],.69)
+ spike(a.jaw,0xff812a,[0,0,.02],[0,.15,.76],.54)
+ for(let j=-2;j<=2;j++)spike(b,j%2?violet:plum,[j*.29,-.3,-1],[j*.83,-2.37,-5+.32*abs(j)],1.16,.8)
+ for(const s of [-1,1]){
+  const i=+(s>0),wing=group(b,1.21*s,1,-.75),tip=group(wing,2.41*s,1.42,-.11)
+  a.wings.push([wing,tip,s])
+  rod(wing,violet,[0,0,0],[s*2.58,1.49,-.11],1.35,'cap')
+  for(let j=0;j<8;j++){
+   const x=.34*j,y=.16*j,end=1.28+j*.57
+   const o=j<5?wing:tip,u=j<5?0:2.41,v=j<5?0:1.42
+   const base=[s*(x-u),y-v,-.13],dest=[s*(end-u),-3.61+j*.84-v,-.97]
+   spike(o,[plum,violet,0x6238ab][j%3],base,dest,1.33,.59)
+   spike(o,j%2?light:0xaeeaff,[s*((end+x)*.5-u),(-3.61+j*.84+y)*.5-v,-.46],dest,.43,.2,true)
+  }
+  gem(h,pearl,s*.61,.32,.84,1.62,1.93,1.21,-.12,0,-.48*s)
+  orb(h,0x231940,s*.66,.42,1.16,1.09,1.05,.91)
+  ball(h,0x72ffff,s*.723,.44,1.44,.71,.72,.56,0,0,0,true)
+  gem(h,plum,s*.75,.43,1.69,.17,.63,.14)
+  spike(h,pearl,[s*.31,.73,1.12],[s*2.1,2.32,-.03],.9)
+  spike(h,light,[s*1,.8,.04],[s*1.36,2.63,-.54],.49,.45,true)
+  rod(h,plum,[s*.19,.66,1.52],[s*1.36,1.23,1.09],.29)
+  orb(a.arms[i],plum,0,-.56,0,1.14,2.18,1.06)
+  gem(a.elbows[i],violet,0,-.68,0,1.12,2.38,1.23)
+  orb(a.legs[i],plum,0,-.5,0,1.34,2.21,1.53)
+  orb(a.knees[i],0x653899,0,-.72,.02,.94,1.92,.96)
+  for(let j=-1;j<=1;j++){
+   spike(a.knees[i],gold,[j*.2,-1.19,.18],[j*.46,-1.61,1.31],.5)
+   spike(a.elbows[i],pearl,[j*.2,-1.41,0],[j*.36,-2.13,.32],.35)
+  }
+ }
+}
+function actor(bad,form=0){
  let root=group(null),waist=group(root),chest=group(waist,0,1.35,0),head=group(chest,0,bad?1.41:1.938,bad?1.12:.02)
- let a={bad,root,waist,chest,head,arms:[],elbows:[],legs:[],knees:[],hands:[],tails:[]}
+ let a={bad,form,root,waist,chest,head,arms:[],elbows:[],legs:[],knees:[],hands:[],tails:[]}
  for(let s of [-1,1]){
   let r=group(chest,(bad?1.86:1.53)*s,.677,0),l=group(waist,(bad?1.087:.684)*s,0,0)
   a.arms.push(r);a.elbows.push(group(r,0,bad?-1.64:-1.36,0));a.legs.push(l);a.knees.push(group(l,0,bad?-1.39:-1.58,0))
  }
- if(bad)buildBeast(a);else buildRay(a)
+ if(!bad)buildRay(a);else [buildBeast,buildTide,buildKite][form](a)
  root.scale.setScalar(bad?1.14:1)
  a.mesh=new Batch(root,bad?stone:enamel)
  return a
@@ -342,7 +424,25 @@ function pose(a){
    a.legs[i].rotation.x=-.46+.31*s;a.knees[i].rotation.x=1.09-.36*s
   })
  }
- if(bad){
+ if(a.form===1){
+  for(const [o,side] of a.claws)o.rotation.x=-side*(.18+.11*blink+.62*h-.15*b)
+  for(const [o,s,j] of a.fins)o.rotation.set(.18*sin(5*worldTime+j),s*.21,s*(.12+.11*w*sin(cycle+PI*j)))
+  if(d?.tech==='charge'){
+   const load=fade(t,0,sw*.71),lunge=fade(t,sw*.69,sw)*(1-fade(t,sw+.08,1))
+   waist.position.y-=.63*load*(1-lunge);chest.rotation.x=.16+.22*lunge
+   for(let j=0;j<2;j++){
+    a.arms[j].rotation.set(-.61-.87*lunge,0,(j?1:-1)*(.64-.65*lunge))
+    a.elbows[j].rotation.set(-.81+.67*lunge,0,0)
+   }
+  }
+ }else if(a.form===2){
+  for(const [wing,tip,s] of a.wings){
+   const air=clamp(a.lift*.32),flap=sin(worldTime*(air?10:3.5))
+   wing.rotation.set(.05, s*(.61+.21*flap-.46*air),s*(.08+.3*flap+.4*air))
+   tip.rotation.set(0,s*(.41-.45*air),s*(.16*flap-.36*(1-air)))
+  }
+  if(d?.tech==='dive'){chest.rotation.x=.14+.53*b;head.rotation.x=-.48*b;waist.rotation.z=.22*sin(t*TAU)}
+ }else if(bad){
   a.tails[0].forEach((seg,j)=>{seg.rotation.y=(.122+.069*sin(worldTime*2.43-j*.33))*(j<4?1:-.65);seg.rotation.x=(j===0?-.58+.77*b-.32*h:j<=2?.024:.089)+.034*sin(worldTime*3-j*.42)})
  }else a.tails.forEach((chain,n)=>chain.forEach((seg,j)=>{
   seg.rotation.y=j===0?.44+n*.33:.065*cos(worldTime*4-j*.42);seg.rotation.x=(j===0?-.31+n*.49+.746*b+.25*w:0)+.18*sin(worldTime*5.3-j*.89+n)
@@ -381,14 +481,18 @@ function pose(a){
    pos.needsUpdate=true;mesh.geometry.setDrawRange(0,6*(points.length-1))
   })
  }
- const heroes=[actor(false),actor(true)]
+ const heroes=[actor(false),actor(true),actor(true,1),actor(true,2)]
  for(let lamp of lamps){
   let owner=lamp[0];while(owner.parent)owner=owner.parent
   lamp.push(owner)
  }
  function draw(i,v,t,scale){
   worldTime=t
-  let a=heroes[i]
+  let a=heroes[i?1+(v.species||0):0]
+  if(i)for(const other of heroes.slice(1))if(other!==a){
+   for(const bin of Object.values(other.mesh.bins))bin.m.visible=false
+   for(const [,sprite,owner] of lamps)if(owner===other.root)sprite.visible=false
+  }
   Object.assign(a,v)
   a.root.scale.setScalar(max(.0001,scale)*(i?1.14:1))
   const mode=a.bad?(a.move?.red&&!a.move.hit?3:a.stun>0?4:0):a.power?5+a.tier:a.tier

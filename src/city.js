@@ -160,3 +160,30 @@ function drawCity(m,q,t,factor,closing){
   })
  }
 }
+function specialWarning(m,q){
+ const b=q.beast,mv=b.move
+ if(!m.lane){
+  const g=m.lane=group(m.root)
+  for(const side of [-1,1])cub(g,0xffe395,side*2.24,0,0,.11,.06,1)
+  const floor=cub(g,0xffce44,0,0,0,4.43,.04,1)
+  floor.material=new T.MeshBasicMaterial({transparent:true,opacity:.21,depthWrite:false})
+  const bolts=m.bolts=group(m.root)
+  for(let j=0;j<8;j++){
+   const ring=group(bolts);ring.rotation.y=j*PI/4
+   const blade=new T.Mesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:j%2?0xffedad:0xe28bff}))
+   ring.add(blade);blade.position.z=3.04;blade.scale.set(.12,1.38,.12)
+  }
+ }
+ m.lane.visible=m.warning.visible&&mv.tech==='charge'
+ m.bolts.visible=m.warning.visible&&(mv.tech==='dive'||mv.tech==='echo')
+ if(m.lane.visible){
+  const a=m.lane,d=mv.travel+2.75
+  a.position.set(mv.x+mv.vx*d/2,1.244,mv.z+mv.vz*d/2)
+  a.rotation.y=atan2(mv.vx,mv.vz);a.scale.z=d
+  a.children[2].material.color.set(mv.red?0xff113c:0xffcc54)
+ }
+ if(m.bolts.visible){
+  m.bolts.position.set(q.target.x,2.5+6*(1-b.age/mv.contact),q.target.z)
+  m.bolts.rotation.y=q.t*3
+ }
+}

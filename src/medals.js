@@ -38,9 +38,10 @@ function downloadMedal(){
  }
  for(let i=0;i<48;i++)disc(727+17*i,546+sin(i*2.73)*17,45+i%4*6,i%2?'#235757':'#0f4146')
  c.fillStyle='#0a3037';c.fillRect(0,566,1440,334)
- label('荔园世界    /    LIYUAN  WORLD      1.0',75,103,34,'#bceecf')
+ label('荔园世界    /    LIYUAN  WORLD      1.4',75,103,34,'#bceecf')
  label(won===3?'荔园传奇':'我的荔园',70,295,118,'#ffe597',serif)
  label('三冠荣誉    '+won+' / 3     ·     '+ranks[rankIndex(shop())],80,388,38)
+ label(heroName,80,520,37,'#ffdc84',serif)
  label('走过 '+stamps.size+' 处地标    遇见 '+friends.size+' 位同学',80,459,31,'#bfebce')
  goals.forEach(([name,ok],i)=>label((ok?'◆  ':'◇  ')+name,78+435*i,679,46,ok?'#ffdc84':'#86aaa4'))
  label('小红书  Lin的升级实验室',78,826,29)
@@ -57,7 +58,7 @@ async function pollBoard(op='read'){
  try{
   let token=localRead(boardKey)
   if(op==='submit'&&!token){
-   token=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('')
+   token=cardToken
    if(!putLocal(boardKey,token))throw Error('浏览器未允许本地保存，暂时无法上榜')
   }
   const options={cache:'no-store',signal:AbortSignal.timeout(9000)}
@@ -71,7 +72,8 @@ async function pollBoard(op='read'){
   if(!Array.isArray(row.rows)||row.kind!==kind)throw Error()
   boardData=row
   boardMsg=op==='remove'?'已撤下所有榜单成绩':op==='submit'?'三榜已更新，保留各项最高成绩':''
-  if(op==='remove')playerStore.removeItem(boardKey)
+  if(row.mine?.byname!=null)heroName=schoolName(row.mine.byname)
+  if(op==='remove'){playerStore.removeItem(boardKey);await initCard(true)}
  }catch(err){
   boardMsg=/^(先在|操作过快|浏览器未)/.test(err.message)?err.message:'连接失败，请刷新重试。存档不受影响。'
  }finally{boardBusy=false}
@@ -93,19 +95,19 @@ function boardUI(line,key,duo){
  if(removePending){
   line('撤下三个榜单的公开成绩？',324,28,creamPaper)
   line('本地存档、称号与荔枝币都会保留。',376,21,lime)
-  line('再次上榜将获得新代号。',421,19,dimMint)
+  line('撤下后会抽取新的江湖名。',421,19,dimMint)
   duo('rank-cancel','保留成绩','rank-confirm','确认撤下',566,0,2)
   return
  }
  if(!rows.length)line(boardBusy?'正在读取…':boardData?'还没有成绩，来做第一位上榜的同学吧。':'暂时没有榜单数据',345,21,creamPaper)
  rows.forEach((r,i)=>{
   let y=269+i*36,c=mine?.code===r.code?lime:i===0?orangeHot:creamPaper
-  line('#'+r.rank+'     '+r.code,y,20,c)
+  line('#'+r.rank+'    '+(r.byname==null?r.code:schoolName(r.byname))+(mine?.code===r.code?'  · 我':''),y,20,c)
   line('◆ '+r.crowns,y,18,c,(portrait?(W-min(590,W-28))/2:30)+332)
   line(r.score+' '+unit,y,20,c,(portrait?(W-min(590,W-28))/2:30)+563,'right')
  })
- line(mine?'我  '+mine.code+'     '+(mine.rank?'第 '+mine.rank+' 名    '+mine.score+' '+unit:'此榜暂无成绩'):'上榜将提交游戏进度，公开随机代号和成绩。',460,20,lime)
- line(boardMsg||'手动同步三榜最高分，同分并列。清除浏览器数据会丢失代号。',500,16,dimMint)
+ line(mine?'我  '+heroName+'   '+(mine.rank?'第 '+mine.rank+' 名    '+mine.score+' '+unit:'此榜暂无成绩'):heroName+'   /   上榜后公开侠名和成绩',460,20,lime)
+ line(boardMsg||'手动同步三榜最高分，同分并列。清除本机数据会丢失上榜身份。',500,16,dimMint)
  if(mine&& !boardBusy)key('rank-delete','撤下成绩',369,518,175,0,17,39)
  line('休闲排名   /   成绩由玩家设备上报',535,17,dimMint)
  duo('rank-submit',boardBusy?'同步中…':mine?'更新成绩':'我要上榜','rank-refresh','刷新榜单',574,boardBusy?0:1,0)

@@ -1,6 +1,6 @@
 const neighbors=[],footpaths=[],friends=new Set(),friendKey='liyuan-friends-08'
 const locals=[
- ['小禾','今天从紫薇斋出发，一起去文山湖吧。'],
+ ['阿桔','小禾说，她的纸鸢藏在五个社团摊位附近。'],
  ['阿棠','取完快递啦！借辆车回去快一点。'],
  ['阿远','体育馆前面这片空地，适合练滑板。'],
  ['小川','跑完最后一圈，去坐小巴兜风吗？'],
@@ -13,6 +13,7 @@ const locals=[
  ['彬彬','今天的运动目标还差一千步。'],
  ['小染','下节是光色实验课，一起去调色吗？']
 ]
+const beforeRescue=locals[0],afterRescue=['小禾','谢谢你来找我！还记得我们约好的毕业照吗？']
 try{for(const n of JSON.parse(playerStore.getItem(friendKey)||'[]'))if(Number.isInteger(n)&&locals[n])friends.add(n)}catch{}
 let nearPal=null,chatWith=null,chatEnd=-1
 function walker(i){
@@ -95,6 +96,7 @@ function along(p,t){
  return {x:p.x+sin(p.theta)*d,y:p.y+cos(p.theta)*d,yaw:heading,d}
 }
 function neighborsAt(active,t,r,cin){
+ locals[0]=honors.best?afterRescue:beforeRescue
  nearPal=null
  myUmbrella.visible=active&&!cin&&!state.ride&&!state.aboard&&!state.air&&r>.25
  myUmbrella.position.z=1.11+(state.hop||0)

@@ -12,7 +12,7 @@ base['pages_build_output_dir']='assets'
 (pages/'wrangler.jsonc').write_text(json.dumps(base,indent=2)+'\n')
 assets=pages/'assets'
 assets.mkdir(exist_ok=True)
-for f in ['index.html','cover.jpg','campus.bin','teaser.m4a','opening.m4a','promo.m4a','echoes.m4a','city.m4a']:
+for f in ['index.html','cover.jpg','campus.bin','teaser.m4a','opening.m4a','promo.m4a','echoes.m4a','fresh.m4a','city.m4a']:
     shutil.copyfile(out/f,assets/f)
 shutil.copyfile(root/'worker.js',assets/'_worker.js')
 (assets/'_routes.json').write_text(json.dumps({'version':1,'include':['/api/*'],'exclude':[]}))

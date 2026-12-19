@@ -13,6 +13,7 @@ html=(out/'index.html').read_text()
 html=sub(html, 'src="teaser.m4a"', 'src="data:audio/mp4;base64,'+encoded('teaser.m4a')+'"')
 html=sub(html, 'src="promo.m4a"', 'src="data:audio/mp4;base64,'+encoded('promo.m4a')+'"')
 html=sub(html, 'src="echoes.m4a"', 'src="data:audio/mp4;base64,'+encoded('echoes.m4a')+'"')
+html=sub(html, 'src="fresh.m4a"', 'src="data:audio/mp4;base64,'+encoded('fresh.m4a')+'"')
 html=sub(html, 'src="city.m4a"', 'src="data:audio/mp4;base64,'+encoded('city.m4a')+'"')
 html=sub(html, 'src="opening.m4a"', 'src="data:audio/mp4;base64,'+encoded('opening.m4a')+'"')
 html=sub(html, "await (await fetch('campus.bin')).arrayBuffer()", "Uint8Array.from(atob('"+encoded('campus.bin')+"'),c=>c.charCodeAt(0))")
@@ -21,7 +22,7 @@ html=sub(html,"function action(k){","""function action(k){
  if(k==='openPublic'){window.open('https://liyuan-world.pages.dev/','_blank','noopener,noreferrer');return}""")
 html=sub(html,"function boardUI(line,key,duo){","""function boardUI(line,key,duo){
  if(true){
-  line('单机版  ·  进度保存在当前浏览器',220,24,lime)
+  line('单机版  ·  '+heroName,220,24,lime)
   line('想把本地成绩带到排行榜？',305,24,creamPaper)
   line('先在「存档与设置」导出存档文件。',363,21)
   line('到在线版导入，再进入荣誉馆点击「我要上榜」。',416,20)

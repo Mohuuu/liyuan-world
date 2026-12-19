@@ -26,7 +26,7 @@ function validSave(o){
   inRange(b.line,0,total)&&integer(b.station,5)&&inRange(b.halt,0,8)&&(b.exitAt===-1||integer(b.exitAt,5))&&
   Number.isInteger(o.goal)&&inRange(o.goal,-1,11)&&
   inRange(s.hour,0,24)&&[0,1,6].includes(s.speed)&&inRange(s.cloud,0,1)&&inRange(s.rain,0,1)&&integer(s.weather,3)&&inRange(s.t,0,1e9)&&
-  (l.swans===undefined||validFlock(l.swans))&&(l.shop===undefined||goodShop(l.shop))&&integer(l.coins,1e9)&&integer(l.rod,2)&&list(l.owned,3,v=>typeof v==='boolean')&&l.owned[0]&&l.owned[l.rod]&&
+  (l.feathers===undefined||integer(l.feathers,31))&&(l.swans===undefined||validFlock(l.swans))&&(l.shop===undefined||goodShop(l.shop))&&integer(l.coins,1e9)&&integer(l.rod,2)&&list(l.owned,3,v=>typeof v==='boolean')&&l.owned[0]&&l.owned[l.rod]&&
   list(l.counts,6,n=>integer(n))&&list(l.best,6,n=>inRange(n,0,200))&&
   list(g.high,3,n=>integer(n,3))&&list(g.runs,3,n=>integer(n))&&inRange(g.best,0,120)&&
   integer(h.best,1e6)&&(h.site===undefined||integer(h.site,4))&&(h.trinkets===undefined||integer(h.trinkets,6))&&integer(h.count)&&typeof h.last==='string'&&h.last.length<=24)

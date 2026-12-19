@@ -56,6 +56,7 @@ function mapPage(){
  txt('校园地图',x,y-43,30,paper,850)
  txt('已打卡 '+stamps.size+' / 12',x+152,y-40,19,lime)
  btn('back','关闭  ×',x+n+(portrait?0:342)-117,y-62,117,42,false,19)
+ if(n>431)txt('纸鸢  '+featherCount()+' / 5',x+301,y-40,19,'#ffcd81')
  let q=n/1600
  drawLines(x+1050*q,y+1050*q,q,true)
  const offsets=[[0,20],[31,-2],[-8,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0]]
@@ -69,6 +70,11 @@ function mapPage(){
   box(tx,ty,tw,step-6,11,active?lime:'#f0fff217')
   txt(num(i+1),tx+14,ty+step/2-3,17,active?ink:lime,800)
   txt(i===8?(activeArena()===2?'文山湖 · 天鹅':'文山湖 · 钓鱼 / 天鹅'):i===11?'设计楼 · 上课':name,tx+54,ty+step/2-3,min(21,step*.53),active?ink:paper,700)
+  const id=[6,5,4,7,10].indexOf(i)
+  if(id>=0&&!(logbook.feathers&1<<id)){
+   const u=tx+tw-(i===arenas[activeArena()].spot?111:56)
+   txt('鸢',u,ty+step/2-3,17,active?ink:'#ffca72',820,'center')
+  }
   if(i===arenas[activeArena()].spot){box(tx+tw-82,ty+step/2-16,52,26,9,'#8451db');txt('裂缝',tx+tw-56,ty+step/2-3,15,paper,770,'center')}
   txt(stamps.has(i)?'✓':'↗',tx+tw-23,ty+step/2-3,22,active?ink:stamps.has(i)?lime:paper,800,'center')
   hit('to'+i,tx,ty,tw,step-6)
@@ -162,7 +168,7 @@ function paint(){
  if(state.page==='sky')dayMenu()
  if(state.page==='map')mapPage()
  if(state.page==='stops')stationsUI()
- if(state.page==='tour'){if(music===cityTrack)echoes.titles(true);else if(music===echoesTrack)echoes.titles();else if(music===featureTrack)feature.titles();else reel()}
+ if(state.page==='tour'){if(music===freshTrack)echoes.titles(false,true);else if(music===cityTrack)echoes.titles(true);else if(music===echoesTrack)echoes.titles();else if(music===featureTrack)feature.titles();else reel()}
  if(state.page==='intro')storyHUD()
  if(!campusMenu&&!['tour','intro'].includes(state.page))medalBanner()
 }

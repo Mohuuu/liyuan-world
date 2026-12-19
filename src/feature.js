@@ -20,13 +20,13 @@ const scenes=[
 ]
 function cameraAt(t){
  i=Math.floor(t/2.5);v=t/2.5-i
- if(i<=2)storyShot([3.46,6.71,10.01][i]+[3.22,3.28,3.32][i]*v)
- else if(i===4)storyShot(17.38+3.60*v)
+ if(i<=2)legacyShot([3.46,6.71,10.01][i]+[3.22,3.28,3.32][i]*v)
+ else if(i===4)legacyShot(17.38+3.60*v)
  else if(i===9){
   setFilm(15.4,t);showYard(stationDemo,null,17.55+v*2.5,'film')
   const dest=V(5200,5196,1.67)
   view(V(5205-4*v,5186.9,2.05+v*.94),dest,portrait?49:45)
- }else if(i===12)storyShot(13.36+3.98*v)
+ }else if(i===12)legacyShot(13.36+3.98*v)
  else if(i===11||i===13){
   setFilm(17.42,t)
   let q=i===11?scriptedDuel(.12+2.12*v,'start'):scriptedDuel(2.38+1.35*v,'dream')
