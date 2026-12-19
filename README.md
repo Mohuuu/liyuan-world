@@ -6,6 +6,12 @@
 
 ## 试玩
 
+**[立即进入荔园世界](https://liyuan-world.pages.dev/)**　·　[备用入口](https://liyuan-world.liyuan-world.workers.dev/)
+
+<img src="docs/play.png" width="168" alt="扫码打开荔园世界">
+
+建议固定使用主入口。两个域名共用排行榜，但浏览器按站点保存游戏存档和上榜身份。可以用 JSON 转移游戏进度，上榜代号不会迁移。
+
 在浏览器里直接游玩，需支持 WebGL 2 和网页解压。作者独立创作，与学校、快递平台及品牌无官方合作关系。
 
 ![荔园世界预告封面](src/cover.jpg)
@@ -194,6 +200,10 @@ L1 是游戏设计的环线，依次经过紫薇斋、田径运动场、元平�
 使用 Node.js 24、npm 和 Python 3.9 或更新版本。执行 `npm ci`，再运行 `npm test` 测试积分规则，运行 `npm run dev` 构建游戏、初始化本地 D1 数据库并启动本机服务。单独使用 `npm run build` 可以生成 dist 网页，联网排行榜还需要 Worker 和数据库。
 
 独立部署时，请先运行 `npx wrangler login` 登录自己的 Cloudflare 账号，运行 `npx wrangler d1 create liyuan-scores`，将 wrangler.jsonc 中 DB 的 database_id 改为新建的数据库 ID，确认 Worker 名称，再执行 `npm run deploy`。实际数据库和账号凭证不随仓库分发。
+
+本项目从 GitHub 仓库代码通过命令行分别部署到 Workers 和 Pages。推送源码不会自动更新线上版本。在 Workers 和 D1 配置完成后，运行 `python3 prepare_pages.py`，再进入 pages 目录执行 `npx wrangler pages deploy assets --project-name liyuan-world --branch main` 更新已有 Pages 站点。独立部署请替换项目名、链接和二维码。发布前应核实目标账号和 D1 数据库。
+
+运行 `python3 offline.py` 可生成单文件离线版。离线版不会上传数据，可以导出存档到网页版后手动上榜。
 
 ## 素材与署名
 
