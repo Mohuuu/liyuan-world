@@ -1,0 +1,16 @@
+{
+  "name": "liyuan-world",
+  "version": "1.0.1",
+  "private": true,
+  "type": "module",
+  "author": "Lin的升级实验室",
+  "scripts": {
+    "build": "python3 build.py",
+    "dev": "npm run build && wrangler d1 migrations apply DB --local && wrangler dev --local",
+    "deploy": "npm run build && wrangler d1 migrations apply DB --remote && wrangler deploy",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  }
+}
