@@ -8,7 +8,7 @@ function weatherAt(h){
  return [max(wet,1-ease((d-1.39)/1.42),.78*(1-ease((abs(h-3)-.54)/1.42))),wet]
 }
 function tickDay(dt){
- if(!['play','fish'].includes(state.page))return
+ if(!['play','fish','swans'].includes(state.page))return
  day.t+=dt;day.hour=mod(day.hour+dt*day.speed/30,24)
  const [c,r]=day.weather?[+(day.weather>1),+(day.weather===3)]:weatherAt(day.hour)
  day.cloud=lerp(day.cloud,c,clamp(2.4*dt));day.rain=lerp(day.rain,r,clamp(2.4*dt))
@@ -24,6 +24,7 @@ function lightWindows(mat){
     float on=facade.w>1.5?night:night*smoothstep(hash-.12,hash+.12,.72*night);
     totalEmissiveRadiance+=on*mix(vec3(1.,.46,.105),vec3(1.,.88,.54),hash);
    }`)
+  arenaMask(s)
  }
 }
 function initDay(){

@@ -68,6 +68,7 @@ function forest(trees){
  const all={},tmp=new T.Object3D()
  const trunk=new T.CylinderGeometry(.14,.25,1,5).rotateX(PI/2),orb=new T.IcosahedronGeometry(1,0),leaf=new T.IcosahedronGeometry(1,1)
  const mat=new T.MeshLambertMaterial({flatShading:true})
+ mat.onBeforeCompile=s=>arenaMask(s,true)
  for(let [k,x,y,z,u,v,w] of trees){
   let id=floor(x/246)+':'+floor(y/246),a=all[id]??={trunk:[],orb:[],leaf:[],fan:[]}
   function part(name,dx,dy,dz,r,b,h,color,angle=0,tilt=0){
@@ -103,6 +104,8 @@ function forest(trees){
 }
 let sunCenter=V(10000,0,0),lastSpan=0
 function renderWorld(){
+ const cut=realm.root.visible&&realm.site>0
+ mirrorCut.value.set(centre.x,centre.y,cut?1:0)
  const p=cam.position,z=max(0,p.z),wide=clamp((z-10)/420)
  cam.near=clamp(z*.017,.14,12);cam.far=4400;cam.updateProjectionMatrix()
  if(camShift)cam.projectionMatrix.elements[8]=-camShift
@@ -113,7 +116,7 @@ function renderWorld(){
  let cutoff=lerp(mobile?620:860,1820,wide)*(manual?1:[.68,1,1.12][prefs.quality])
  for(const m of meshes){
   let b=m.geometry.boundingSphere,d=p.distanceTo(b.center)-b.radius
-  m.visible=d<cutoff
+  m.castShadow=!cut&&m.userData.type===0;m.visible=d<cutoff
   if(m.visible){
    let lod=d>630?0:d>264?1:d>113?2:3,n=m.userData.count[lod]
    m.visible=n>0;m.geometry.setDrawRange(0,n*3)
@@ -121,7 +124,7 @@ function renderWorld(){
  }
  for(const m of plants){
   const b=m.boundingSphere,d=p.distanceTo(b.center)-b.radius
-  m.visible=d<(m.userData.detail?(prefs.quality===0?80:mobile?135:260):cutoff)
+  m.castShadow=!cut;m.visible=d<(m.userData.detail?(prefs.quality===0?80:mobile?135:260):cutoff)
  }
  const reach=z<24?88:z<95?235:z<245?475:965
  const aim=p.clone().addScaledVector(cam.getWorldDirection(V()),reach*.47);aim.z=0

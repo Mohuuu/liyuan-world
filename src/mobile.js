@@ -16,6 +16,7 @@ const glyphs={
  fast:'M5 23L16 12 27 23 M5 14L16 3 27 14',
  leap:'M5 14L16 3 27 14 M16 4V24 M7 29H25',
  cycle:'M12 22A5 5 0 1 1 2 22A5 5 0 1 1 12 22 M30 22A5 5 0 1 1 20 22A5 5 0 1 1 30 22 M7 22L13 11H21L15 22H7 M15 22L10 6H6 M25 22L20 5H25',
+ swans:'M4 19Q13 14 20 20Q23 23 22 18L20 10Q20 4 24 4Q27 4 28 7L31 9L25 9Q23 10 26 16Q30 26 17 27Q8 28 4 19Z M8 20Q13 25 18 23',
  lake:'M2 16Q11 4 23 14L30 8V24L23 18Q11 28 2 16Z M9 15H10',
  class:'M3 6Q10 4 16 8Q22 4 29 6V25Q22 23 16 27Q10 23 3 25Z M16 8V27',
  school:'M2 12L16 5 30 12 16 19Z M8 16V23Q16 28 24 23V16 M29 13V22',
@@ -58,6 +59,7 @@ function phoneHome(){
  phoneKey('pocket','存档与设置',x,y+370,wide,76,uiGlass,'pocket',22)
  phoneKey(recent?'wander':'sourceMap',recent?'重新漫步':'GitHub ↗',x+wide+g,y+370,wide,76,uiGlass,recent?'home':'',22)
  phoneKey('intro','序章',x,H-119,137,61,uiGlass,'tour',21)
+ phoneKey('swans','喂天鹅',x+148,H-119,153,61,uiGlass,'swans',21)
  if(recent){txt('游戏源码   GitHub ↗',W-35,H-83,19,uiMint,800,'right',sans,4);hit('sourceMap',W-265,H-112,238,56)}
  credits()
 }
@@ -141,10 +143,11 @@ function phonePlay(){
  const ground=!s.air&&!s.aboard
  const items=[]
  if(ground){
-  if(nearLake())items.push(['fish','湖畔钓鱼','lake'])
+  if(nearLake())items.push(['fish','湖畔钓鱼','lake'],['swans','喂天鹅','swans'])
+  if(nearbyArena()===activeArena())items.push(['rift','进入裂缝','rift'])
   if(nearClass())items.push(['class','去上课','class'])
   if(i===1&&d<18)items.push(['venture','驿站创业','venture'])
-  if(near>=0)items.push(['bus','上车 L1','stations'])
+  if(near>=0&&items.length<3)items.push(['bus','上车 L1','stations'])
   if(items.length<2&&nearPal&&chatEnd<=day.t)items.push(['chat','打招呼',''])
  }
  items.forEach(([k,t,icon],n)=>{

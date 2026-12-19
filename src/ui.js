@@ -42,7 +42,7 @@ function minimap(x,y,r){
  ctx.drawImage(plan,x-(1050+state.x)*unit,y-(1050-state.y)*unit,1600*unit,1600*unit)
  drawLines(x-state.x*unit,y+state.y*unit,unit,false)
  for(let [i,[,u,v]] of spots.entries()){
-  let a=x+(u-state.x)*unit,b=y-(v-state.y)*unit;dot(a,b,6,ink);dot(a,b,3.5,stamps.has(i)?lime:paper)
+  let a=x+(u-state.x)*unit,b=y-(v-state.y)*unit;if(i===arenas[activeArena()].spot){dot(a,b,12,'#c6a9ff');dot(a,b,9,'#451ab6')}dot(a,b,6,ink);dot(a,b,3.5,stamps.has(i)?lime:paper)
  }
  marker(x,y,state.aboard?bearing(line):state.yaw,15);ctx.restore()
  dot(x,y-r+5,14,ink);txt('N',x,y-r+5,16,paper,800,'center')
@@ -63,12 +63,13 @@ function mapPage(){
   let sx=x+(u+1050)*q,sy=y+(1050-v)*q,ax=sx+offsets[i][0],ay=sy+offsets[i][1]
   const active=hover==='to'+i,c=active?peach:stamps.has(i)?'#078270':ink
   if(i<2){ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ax,ay);ctx.stroke()}
-  dot(ax,ay,16,paper);dot(ax,ay,14,c);txt(num(i+1),ax,ay,15,paper,800,'center')
+  if(i===arenas[activeArena()].spot)dot(ax,ay,22,'#8043fd');dot(ax,ay,16,paper);dot(ax,ay,14,c);txt(num(i+1),ax,ay,15,paper,800,'center')
   hit('to'+i,ax-15,ay-15,30,30)
   let step=portrait?52:n/13.56,ty=my+step*(portrait?floor(i/2):i),tw=portrait?(min(W-42,760)-12)/2:305,tx=mx+(portrait?i%2*(tw+12):0)
   box(tx,ty,tw,step-6,11,active?lime:'#f0fff217')
   txt(num(i+1),tx+14,ty+step/2-3,17,active?ink:lime,800)
-  txt(i===8?name+' · 钓鱼':i===11?'设计楼 · 上课':name,tx+54,ty+step/2-3,min(21,step*.53),active?ink:paper,700)
+  txt(i===8?(activeArena()===2?'文山湖 · 天鹅':'文山湖 · 钓鱼 / 天鹅'):i===11?'设计楼 · 上课':name,tx+54,ty+step/2-3,min(21,step*.53),active?ink:paper,700)
+  if(i===arenas[activeArena()].spot){box(tx+tw-82,ty+step/2-16,52,26,9,'#8451db');txt('裂缝',tx+tw-56,ty+step/2-3,15,paper,770,'center')}
   txt(stamps.has(i)?'✓':'↗',tx+tw-23,ty+step/2-3,22,active?ink:stamps.has(i)?lime:paper,800,'center')
   hit('to'+i,tx,ty,tw,step-6)
  }
@@ -152,6 +153,7 @@ function paint(){
  ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,W,H);buttons=[]
  if(pocket){panel();return}
  if(state.page==='shop')counter()
+ if(state.page==='swans')swanHUD()
  if(state.page==='fish')fishUI(fishing,logbook)
  if(state.page==='school')schoolUI(study,grades)
  if(state.page==='rift')realmUI(duel)
@@ -160,7 +162,7 @@ function paint(){
  if(state.page==='sky')dayMenu()
  if(state.page==='map')mapPage()
  if(state.page==='stops')stationsUI()
- if(state.page==='tour'){if(music===featureTrack)feature.titles();else reel()}
+ if(state.page==='tour'){if(music===echoesTrack)echoes.titles();else if(music===featureTrack)feature.titles();else reel()}
  if(state.page==='intro')storyHUD()
  if(!campusMenu&&!['tour','intro'].includes(state.page))medalBanner()
 }

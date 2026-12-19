@@ -123,7 +123,8 @@ function deskPlay(){
  else if(s.aboard)tips.push('V  切换视角','E  '+(halt?'立即下车':exitAt<0?'下站下车':'取消预约'))
  else if(s.air)tips.push('Q / E  降低或升高','F  回地面')
  else{
-  if(nearLake())tips.push('R  钓鱼')
+  if(nearLake())tips.push('R  钓鱼','Y  喂天鹅')
+  if(nearbyArena()>=0)tips.push('G  裂缝')
   if(nearClass())tips.push('R  上课')
   if(nearby()>=0)tips.push('E  上车')
   if(nearPal&&chatEnd<=day.t)tips.push('C  打招呼')

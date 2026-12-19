@@ -78,6 +78,7 @@ function fishUI(f,b,demo=false){
  purse(166,65,b)
  btn('book','图鉴  '+found(b)+'/6',W-313,37,144,56)
  btn('leave','收竿离开',W-158,37,133,56)
+ if(idle&&!demo)phoneKey('swans','喂天鹅',32,114,157,62,uiGlass,'swans',23)
  if(win){
   let w=portrait?W-62:min(454,W*.39),a=portrait?31:W*.05,v=portrait?H-395:H*.243
   box(a,v,w,343,24,'#fffcefF7')

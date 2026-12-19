@@ -14,8 +14,8 @@ function fitGear(q,wave,practice){
  q.beast.hp=q.beast.cap=140+45*(wave-1);q.beast.stun=0;q.beast.tier=tier
  return q
 }
-function startWave(wave,practice){
- resetInput();duel=encounter('rise',wave,practice)
+function startWave(wave,practice,site=duel.site){
+ resetInput();duel=encounter('rise',wave,practice,site)
  riftSound.unlock();riftSound.sound('charge')
 }
 function awardName(q){
@@ -29,7 +29,7 @@ function saveHonor(q){
  if(q.paid||q.practice)return
  if(q.win&&q.wave>=3&&q.perfects&&q.redDodges){shop().parry=true;saveLog()}
  q.paid=true;honors.count++;honors.last=q.title
- if(q.win)honors.best=max(honors.best,q.wave)
+ if(q.win){honors.best=max(honors.best,q.wave);honors.site=nextArena(q.site)}
  try{playerStore.setItem(honorKey,JSON.stringify(honors))}catch{honorSaved=false}
 }
 function guardDown(q){
@@ -63,7 +63,7 @@ function resolveStrike(q,audio){
  if(q.pits.length<24)q.pits.push({time:q.t,x:p.x,z:p.z,r:m.red?4.12:3.54})
  burst(q,p.x,1.4,p.z,m.red?0xff1239:0xffc538,1.52)
  if(audio)riftSound.sound('quake',.85)
- if(dodge){q.dodges++;q.dodgeAt=q.t;if(m.red)q.redDodges++;return}
+ if(dodge){if(q.site===2)q.cool=max(0,q.cool-.65);q.dodges++;q.dodgeAt=q.t;if(m.red)q.redDodges++;return}
  if(m.red){q.redHit=q.t;guardUp(q,true)}
  h.hp=max(0,h.hp-(m.red?q.damage+22:q.damage));h.flinch=.36;h.move=null
  h.x-=sin(h.yaw)*1.46;h.z-=cos(h.yaw)*1.46
@@ -76,7 +76,7 @@ function castPulse(q,audio){
 }
 function hitPulse(q,audio){
  const b=q.beast
- q.stop=.08;b.hp=max(0,b.hp-53);b.flinch=.28;q.blows++;q.broken=min(3,q.broken+1)
+ q.stop=.08;b.hp=max(0,b.hp-53);b.flinch=.28;q.blows++;q.broken=min(3,q.broken+1);arenaBreak(q)
  burst(q,b.x,4.4,b.z,0xffcc6b,1.82)
  if(audio)riftSound.sound('nova',.67)
 }
@@ -170,7 +170,7 @@ function drawGear(m,q,t,scale,closing){
  }
  m.towers.forEach(({p,segments},i)=>{
   const broken=q.broken>i,k=i===q.broken-1?clamp((a-.21)/.98):1
-  p.visible=q.gear===2&&(!broken||k<1)
+  p.visible=!q.site&&q.gear===2&&(!broken||k<1)
   p.scale.setScalar(scale)
   if(!p.visible)return
   segments.forEach((f,j)=>{

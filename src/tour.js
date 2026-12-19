@@ -3,9 +3,10 @@ function view(p,q,fov=45,shift=0){
 }
 // Fixed-step combat replay retained for non-regression tests.
 const tracks=new Map()
-function scriptedDuel(t,key='dream'){
- if(!tracks.has(key)){
-  const q=encounter('fight',key==='start'?1:key==='guard'||key==='perfect'?2:3)
+function scriptedDuel(t,key='dream',site=0){
+ const index=key+'-'+site
+ if(!tracks.has(index)){
+  const q=encounter('fight',key==='start'?1:key==='guard'||key==='perfect'?2:3,false,site)
   const cache=[]
   for(let j=0;j<=1680;j++){
    if(j%2===0)cache.push(JSON.stringify(q))
@@ -22,9 +23,9 @@ function scriptedDuel(t,key='dream'){
     duelTick(q,1/120,0,0,true)
    }else finishTick(q,1/120)
   }
-  tracks.set(key,cache)
+  tracks.set(index,cache)
  }
- return JSON.parse(tracks.get(key)[clamp(round(t*60),0,840)])
+ return JSON.parse(tracks.get(index)[clamp(round(t*60),0,840)])
 }
 
 function setFilm(hour,t,cloud=0,rain=0,wave=false){

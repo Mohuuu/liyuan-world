@@ -1,4 +1,4 @@
-// The mirror uses the stadium's coordinates. Only this temporary mesh can deform.
+// Each mirror has its own anchor. Roaming uses the untouched campus data.
 const centre=V(198,679,.235),unit=3.11
 const worldAt=(x,h,z)=>V(centre.x+unit*x,centre.y-unit*z,centre.z+unit*h)
 function mirrorView(a,b,fov,pan=0){view(worldAt(...a),worldAt(...b),fov,pan)}
@@ -112,6 +112,7 @@ function realmLight(power){
  rim.intensity=power*1.76
 }
 function level(q,x,z){
+ if(q.site===2)return 1.12
  let h=1.12
  for(let p of q.pits){
   const d=hypot(x-p.x,z-p.z)/p.r
@@ -126,7 +127,7 @@ function sculpt(q){
   let x=v.getX(j),z=v.getZ(j),h=level(q,x,z)
   v.setY(j,h)
   const border=min(11.8-abs(x),16.9-abs(z))
-  cl.set(border<.2?0x79fcf4:0x34365a)
+  cl.set(border<.2?arenas[q.site||0].color:q.site===1?0x573746:q.site===3?0x42335b:0x34365a)
   colors.setXYZ(j,cl.r,cl.g,cl.b)
  }
  colors.needsUpdate=v.needsUpdate=true;g.computeVertexNormals()
@@ -135,13 +136,14 @@ function sculpt(q){
 function fighter(bad){
  return {bad,x:bad?4.9:-4.9,z:bad?-1:1,y:1.12,yaw:bad?-1.36:1.78,walk:0,stride:0,age:0,lift:0,flinch:0,fall:0,hp:bad?140:100,move:null,hand:1}
 }
-function encounter(phase='gate',wave=1,practice=false){
- return fitGear({phase,clock:0,t:0,hero:fighter(false),beast:fighter(true),pits:[],fx:[],cool:0,combo:0,last:-5,wait:1,inv:0,queued:0,blows:0,dodges:0,dodgeAt:-8,shake:0,paused:false},wave,practice)
+function encounter(phase='gate',wave=1,practice=false,site=0){
+ return fitGear({phase,site,fractures:[],clock:0,t:0,hero:fighter(false),beast:fighter(true),pits:[],fx:[],cool:0,combo:0,last:-5,wait:1,inv:0,queued:0,blows:0,dodges:0,dodgeAt:-8,shake:0,paused:false},wave,practice)
 }
 function openRift(){
- if(state.page==='home')jump(3)
+ const near=state.page==='home'?-1:nearbyArena(),site=near<0?activeArena():near
+ if(state.page==='home')jump(arenas[site].spot)
  suspended={...state,show:showUI,msg,until}
- state.page='rift';resetInput();duel=encounter('gate',honors.best+1)
+ state.page='rift';resetInput();duel=encounter('gate',honors.best+1,false,site)
 }
 function backToCampus(){
  const {show,msg:old,until:expiry,...s}=suspended
@@ -158,13 +160,14 @@ function realmAction(k){
   guardUp(q,true);q.queued=0;q.paused=!q.paused;pressed={};joy={x:0,y:0};touch={};return}
  if(q.paused)return
  if(q.phase==='gate'){
+  if(/^arena[0-3]$/.test(k)){arenaChoice(Number(k.slice(-1)));return}
   if(k==='pro'||k==='red'){startWave(k==='pro'?2:3,true);return}
   if(k==='first'){startWave(1,false);return}
  }
  if(q.phase==='end'){
-  if(k==='lobby'){resetInput();duel=encounter('gate',honors.best+1);return}
+  if(k==='lobby'){resetInput();duel=encounter('gate',honors.best+1,false,q.win&&!q.practice?nextArena(q.site):q.site);return}
   if(k==='enter'||k==='again'){
-   startWave(q.wave+Number(q.win&&!q.practice),q.practice);return
+   startWave(q.wave+Number(q.win&&!q.practice),q.practice,q.win&&!q.practice?nextArena(q.site):q.site);return
   }
  }
  if(k==='enter'){
@@ -254,6 +257,7 @@ function duelTick(q,dt,dx,dz,fire,sound=false){
   h.move.hit=true
   if(d<5.36){
    q.combo=h.move.combo;q.last=q.t;q.blows++
+   if(q.combo===3)arenaBreak(q)
    let harm=(q.combo===3?14:8)+q.gear*2
    b.hp=max(0,b.hp-harm);b.flinch=q.combo===3?.275:.158
    q.stop=q.combo===3?.084:.031;q.impact={at:q.t,harm,n:q.combo}
@@ -268,7 +272,7 @@ function duelTick(q,dt,dx,dz,fire,sound=false){
  d=hypot(b.x-h.x,b.z-h.z)
  if(d<3.42){let gap=(3.42-d)/2;h.x-=gap*x;h.z-=gap*z;b.x+=gap*x;b.z+=gap*z}
  for(let a of [h,b]){
-  a.x=clamp(a.x,-10.24,10.24);a.z=clamp(a.z,-15,15)
+  a.x=clamp(a.x,-10.24,10.24);a.z=clamp(a.z,q.site===1?-8.2:q.site===3?-10:-15,15)
   a.y=lerp(a.y,level(q,a.x,a.z),clamp(11*dt))
  }
  if(!b.hp||!h.hp){
@@ -301,6 +305,16 @@ function realmStep(dt){
 }
 function drawRealm(q,t){
  const m=realm,h=q.hero,b=q.beast,atGate=q.phase==='gate',rise=q.phase==='rise'
+ const site=q.site||0
+ centre.fromArray(arenas[site].at);m.root.position.copy(centre)
+ if(m.site!==site){
+  m.site=site;ren.shadowMap.needsUpdate=true
+  m.gate.position.set(site===1?1.3:site===3?-7:0,site===1?20.5:site===3?16:13.45,site===2?-19:-25.6)
+  m.rings[0].children.forEach(o=>o.material.color.set(arenas[site].color))
+  m.rocks.forEach((o,i)=>o.material.color.set(site===2?[0xadffff,0x40d9fb,0xffffff][i%3]:[0x304663,0x7977a2,0xf35c31][i%3]))
+  m.rocks.forEach(o=>o.material.emissive.set(site===2?0x32aaca:0x000000))
+  m.pitRef=null
+ }
  m.root.visible=true;m.time=t
  const closing=q.phase==='close'
  const factor=closing?1-ease(q.t/1.56):atGate?0:rise?ease((q.t-.21)/1.71):1
@@ -315,7 +329,8 @@ function drawRealm(q,t){
   obj.position.set(sin(a)*(14+i%7),4+i%14+.78*sin(t+i),cos(a)*(18+i%9))
   obj.rotation.set(a*3,t*.34+i,t*.31+i);obj.scale.setScalar((.19+.09*(i%7))*(closing?factor:1))
  })
- m.platform.visible=factor>.01;m.platform.scale.y=max(.001,factor)
+ stageArchitecture(m,q,t,factor)
+ m.platform.visible=site!==2&&factor>.01;m.platform.scale.y=max(.001,factor)
  if(m.platform.visible&&(m.pitRef!==q.pits||m.count!==q.pits.length))sculpt(q)
  if(atGate||rise||closing){
   const p=worldAt(h.x,1.12*factor,h.z)
@@ -350,6 +365,7 @@ function drawRealm(q,t){
   const d=1.58+age*(2.6+i%4)
   o.position.set(pit.x+cos(a)*d,1.3+age*(6.1+i%6)-10*age*age,pit.z+sin(a)*d)
   o.rotation.set(a+age*6,age*9,i);o.scale.setScalar((.109+i%5*.087)*clamp(1.56-age*1.4))
+  if(site===2){o.scale.multiply(V(.56,2.25,.56));o.rotation.set(.6*sin(a),0,.64*cos(a))}
  }
  for(let i=0;i<6;i++){
   const fx=q.fx[q.fx.length-1-i],d=fx?q.t-fx.time:2,w=m.waves[i]
@@ -371,12 +387,15 @@ function drawRealm(q,t){
   mirrorView([h.x-2.3*reveal-1.28,1.03+7.73*reveal,h.z+1.75+13*reveal],[h.x+.51+2*reveal,.62+4.33*reveal,h.z-1.22],48)
  }else if(atGate||rise){
   let s=rise?ease(q.t/2.75):0
-  mirrorView([h.x-.57-2.15*s,.83+7.83*s,h.z+2.08+11.77*s],[h.x+.22+4.48*s,1.02+3.87*s,h.z-1.56],48,.09)
+  if(atGate&&site){
+   const dist=portrait?32:29
+   mirrorView([sin(t*.24)*4,site===2?9:6,dist],[0,site===2?6:site===1?11.4:9,-9],portrait?49:48,portrait?0:.21)
+  }else mirrorView([h.x-.57-2.15*s,.83+7.83*s,h.z+2.08+11.77*s],[h.x+.22+4.48*s,1.02+3.87*s,h.z-1.56],48,.09)
  }else{
   const x=(h.x+b.x)*.5,z=(h.z+b.z)*.5
   const kick=q.impact?clamp(1-(q.t-q.impact.at)/.22):0
-  const r=max(14.6,10.8+hypot(h.x-b.x,h.z-b.z)*.9)-kick*(q.impact?.n===3?1.14:.41)
+  const r=(site===1||site===3?3.1:0)+max(14.6,10.8+hypot(h.x-b.x,h.z-b.z)*.9)-kick*(q.impact?.n===3?1.14:.41)
   let jiggle=q.shake*sin(93*t)
-  mirrorView([x+.09+jiggle,8.77+r*.164,z+r*(portrait?1.42:1)],[x,4.49+jiggle*.57,z],portrait?45:48)
+  mirrorView([x+.09+jiggle,8.77+r*.164,z+r*(portrait?1.42:1)],[x,(site===1||site===3?5.85:4.49)+jiggle*.57,z],portrait?45:48)
  }
 }

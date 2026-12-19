@@ -14,7 +14,7 @@ function home(){
  brand(x,42,.94)
  txt('深圳大学  ·  粤海校区',W-x,63,portrait?18:21,paper,750,'right',sans,7)
  let y=portrait?max(134,H*.118):H*.151
- txt('V 1.1    /    校 园 生 活',x,y,21,frost,850,'left',sans,6)
+ txt('V 1.2    /    湖 畔 回 响',x,y,21,frost,850,'left',sans,6)
  txt('荔园世界',x-5,y+(portrait?76:72),min(w*.232,103),paper,900,'left',serif,14)
  txt('今天也要守护荔园',x+1,y+(portrait?148:146),portrait?30:34,paper,800,'left',sans,8)
  const a=portrait?H-403:H-378
@@ -24,6 +24,7 @@ function home(){
  portalBtn('wander',firstVisit()?'开始游戏   ↗':'漫步荔园   ↗',x,a,w-151,75,true,w<440?21:29)
  portalBtn('rift','进入裂缝',x+w-141,a,141,75,false,21)
  portalBtn('intro','重看序章',W-192,106,141,54,false,20)
+ portalBtn('swans','文山湖 · 喂天鹅',W-390,106,185,54,false,20)
  const gap=10,cw=(w-gap*2)/3
  for(let [i,k] of ['start','lake','school','map','class','tour'].entries())
   portalBtn(k,['骑车','钓鱼','赶早八','校园地图','直接上课','观看预告'][i],x+(i%3)*(cw+gap),a+86+floor(i/3)*64,cw,55,false,21)
@@ -44,13 +45,12 @@ function realmUI(q,demo=false){
  shade(0,0,W,176,'#09113773','#09113700')
  shade(0,H-197,W,197,'#090c2800','#090c28a9')
  if(phase==='gate'){
-  box(31,31,258,61,16,midnight);txt('北区  /  田径运动场',160,62,22,paper,850,'center')
-  portalBtn('return','返回校园',W-188,34,154,55)
+  arenaGateUI(q)
   let w=portrait?W-56:min(506,W*.49),v=portrait?H-452:H-461
   x=portrait?x:35+w/2
   let l=x-w/2+21
   box(x-w/2,v,w,414,23,midnight)
-  txt('守护挑战',l,v+46,33,paper,900,'left',serif)
+  txt(arenas[q.site].name+' · 守护挑战',l,v+46,29,paper,900,'left',serif)
   txt('已过 '+honors.best+' 波',l+w-43,v+48,21,frost,750,'right')
   txt(honorSaved?(honors.last?'上次称号  ·  '+honors.last:'起始套  →  职业套  →  梦幻套'):'仅本次页面保留战绩',l,v+96,21,paper,660)
   portalBtn('enter','第 '+q.wave+' 波   /   '+suits[q.gear]+'    ↗',l,v+130,w-42,64,true,25)
@@ -72,12 +72,13 @@ function realmUI(q,demo=false){
  }else if(phase==='fight'||phase==='finish'){
   let w=min(W*.378,428)
   life(q.hero,26,26,w,frost,suits[q.gear]);life(q.beast,W-26-w,26,w,flare,'第 '+q.wave+' 波')
+  if(!demo&&phase==='fight')arenaNotice(q)
   if(!demo)portalBtn('pause','Ⅱ',x-37,38,74,55)
   const danger=q.beast.move?.kind==='quake'&&!q.beast.move.hit
   if(phase==='fight'){
    const red=danger&&q.beast.move.red,perfect=q.t-q.perfectAt,stun=q.beast.stun
    const hint=red?'红光扑击  ·  只能闪避！':danger?(q.gear?(q.beast.move.contact-q.beast.age<=perfectTime?'现在格挡！':'双臂举起  ·  准备格挡'):'金光重击  ·  闪避！'):
-    stun>0?'完美格挡  ·  硬直 '+stun.toFixed(1)+' s':q.t-q.redHit<1?'红光破防  ·  请闪避':q.t-q.dodgeAt<.82?'闪避成功！':q.t-q.blockedAt<.67?'格挡成功':q.hero.guarding?'格挡中':
+    stun>0?(q.site===3&&q.t-(q.fractures.at(-1)?.at??-1)<.86&&perfect>.85?'时间凝滞  ·  ':'完美格挡  ·  硬直 ')+stun.toFixed(1)+' s':q.t-q.redHit<1?'红光破防  ·  请闪避':q.t-q.dodgeAt<.82?'闪避成功！':q.t-q.blockedAt<.67?'格挡成功':q.hero.guarding?'格挡中':
     q.t<2.6?(q.practice?(q.wave===2?'金圈合拢前按格挡':'红光亮起时闪避'):'按住出拳，自动接近对手'):q.t-q.last<.78?q.combo+' 连击':''
    if(hint){
     const w=hint.length>8?337:240,clr=red?'#bc1230':stun>0?paper:danger?'#ffda73':midnight
@@ -121,7 +122,7 @@ function realmUI(q,demo=false){
   txt((q.practice?'练习  ·  ':'第 '+q.wave+' 波  ·  ')+(win?'守护成功':'挑战结束'),x,v+47,37,paper,880,'center',serif)
   txt(q.practice?'练习不计入战绩':('荣誉称号    「'+q.title+'」'),x,v+105,25,frost,850,'center')
   txt('命中 '+q.blows+'    ·    完美格挡 '+q.perfects+'    ·    闪避 '+q.dodges+'    ·    '+q.duration.toFixed(1)+' s',x,v+152,20,paper,670,'center')
-  txt(win&&!q.practice?(q.wave<3?'下一波解锁'+suits[q.gear+1]:'下一波，怪兽更强'):!q.gear?'起始套请用闪避躲开重击。':'金光可格挡，红光只能闪避。',x,v+193,19,'#fdd483',700,'center')
+  txt(win&&!q.practice?('下一站 · '+arenas[nextArena(q.site)].name+(q.wave<3?'  /  解锁'+suits[q.gear+1]:'')):!q.gear?'起始套请用闪避躲开重击。':'金光可格挡，红光只能闪避。',x,v+193,19,'#fdd483',700,'center')
   const n=(w-62)/3
   portalBtn('withdraw','返回校园',a,v+223,n,60)
   portalBtn('lobby','选择模式',a+n+12,v+223,n,60)

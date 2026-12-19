@@ -6,9 +6,9 @@ from pathlib import Path
 root = Path(__file__).resolve().parent
 src, out = root/'src', root/'dist'
 out.mkdir(exist_ok=True)
-modules = """mode scene fields loop models route game resize ui fishing lake album
-school hall desk giants synth gear rift riftui weather campus tour pocket station
-depot counter medals mobile controls story feature input""".split()
+modules = """mode scene fields loop models route game resize ui fishing lake swans album
+school hall desk giants synth gear arenas rift riftui weather campus tour pocket station
+depot counter medals mobile controls story feature echoes input""".split()
 values = {
     'THREE': '/*'+(root/'lib/LICENSE').read_text()+'*/\n'+(root/'lib/three.min.js').read_text(),
     'PLAN': base64.b64encode((src/'plan.webp').read_bytes()).decode(),
@@ -18,5 +18,5 @@ html = (src/'index.html').read_text()
 for key, value in values.items():
     html = html.replace('{{'+key+'}}', value)
 (out/'index.html').write_text(html)
-for name in ('teaser.m4a','opening.m4a','promo.m4a','cover.jpg','campus.bin.gz'):
+for name in ('teaser.m4a','opening.m4a','promo.m4a','echoes.m4a','cover.jpg','campus.bin.gz'):
     shutil.copyfile(src/name, out/name.removesuffix('.gz'))

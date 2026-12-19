@@ -1,9 +1,11 @@
 const classicTrack=document.getElementById('music'),featureTrack=document.getElementById('promo')
-let music=featureTrack
+const echoesTrack=document.getElementById('echoes')
+let music=echoesTrack
 function frame(){
  if(state.page!=='play'||pocket){campusMenu=false;releaseLook()}
  if(state.page!=='play'||delivery)guide=null
  if(letterRig)letterRig.visible=false
+ if(flock)flock.group3.visible=false
  const wasInHall=hall.visible,wasDepot=yard.root.visible
  yard.root.visible=magicFish.visible=false;mealBag.visible=!!delivery&&state.page==='play'
  if(state.page==='rift'){
@@ -16,7 +18,7 @@ function frame(){
   camera()
   if(state.page==='play'&&eggAt>0&&elapsed-eggAt<7&&nearLake())magicView(elapsed-eggAt)
  }
- realmLight(realmPower);dayScene()
+ traceGate();realmLight(realmPower);dayScene()
  if(wasInHall!==hall.visible||wasDepot!==yard.root.visible)ren.shadowMap.needsUpdate=true
  renderWorld();paint()
 }
@@ -51,13 +53,14 @@ function loop(t){
  if(state.page==='tour'){
   state.time+=dt
   if(music.currentTime>.05&&!music.paused)state.time=music.currentTime
-  if(state.time>=(music===featureTrack?40:60))action('home')
+  if(state.time>=(music===echoesTrack?30:music===featureTrack?40:60))action('home')
  }
+ if(state.page==='swans')feedTick(dt)
  if(state.page==='fish'&&!fishing.book)fishTick(dt)
  if(state.page==='school')studyTick(dt)
  tickDay(dt);walk(dt);guideTick()
  businessTick(dt);syncMedals()
- if(['play','fish','shop'].includes(state.page)&&(saveDelay-=dt)<=0)checkpoint()
+ if(['play','fish','swans','shop'].includes(state.page)&&(saveDelay-=dt)<=0)checkpoint()
  frame();requestAnimationFrame(loop)
 }
 function action(k){
@@ -89,7 +92,9 @@ function doAction(k){
  if(k==='rift'){openRift();return}
  if(state.page==='school'){schoolAction(k);return}
  if(k==='school'||k==='class'){enterSchool(k==='school');return}
- if(k==='lake'||k==='fish'){goFish();return}
+ if(k==='lake'||k==='fish'){feeding=null;goFish();return}
+ if(k==='swans'){startFeeding();return}
+ if(state.page==='swans'){feedAction(k);return}
  if(state.page==='fish'){fishAction(k);return}
  if(k==='sound'){music.muted=!music.muted;if(!music.muted&&music.volume===0)music.volume=.57;return}
  if(k==='start'){jump(0);toggleCycle();return}
@@ -111,10 +116,13 @@ function doAction(k){
  if(k==='watchPlay'&&state.page==='tour'){
   music.pause();state.page='home';action(recent?'resume':'wander');return
  }
- if(k==='tour'||k==='classic'){
+ if((k==='watchBirds'||k==='watchRift')&&state.page==='tour'){
+  music.pause();state.page='home';action(k==='watchBirds'?'swans':'rift');return
+ }
+ if(k==='tour'||k==='classic'||k==='previous'){
   const start=state.page!=='tour'
   const mute=start?!prefs.sound:music.muted,level=start?volume():music.volume
-  music.pause();music=k==='classic'?classicTrack:featureTrack
+  music.pause();music=k==='classic'?classicTrack:k==='previous'?featureTrack:echoesTrack
   music.muted=mute;music.volume=level;state.page='tour';state.time=0;music.currentTime=0
   music.play().catch(()=>{})
  }
@@ -206,7 +214,8 @@ addEventListener('keydown',e=>{
  if(p==='play'&&(k==='KeyT'||k==='KeyC')){action(k==='KeyT'?'sky':'chat');return}
  if(p==='rift'){
   e.preventDefault()
-  if(k==='Escape')action('return')
+  if(duel.phase==='gate'&&/^Digit[1234]$/.test(k))action('arena'+(Number(k[5])-1))
+  else if(k==='Escape')action('return')
   else if(k==='Enter')realmAction('enter')
   else if(k==='KeyF'){pressed.KeyF=true;realmAction('guard')}
   else if(k==='KeyL')realmAction('pulse')
@@ -222,6 +231,12 @@ addEventListener('keydown',e=>{
   schoolKey(k);return
  }
  if(k==='KeyR'&&p==='play'&&nearClass()){action('class');return}
+ if(p==='swans'){
+  if(k==='Escape')action('leaveSwans')
+  if(k==='Space'||k==='Enter'){e.preventDefault();action(feeding.phase==='end'?'birdAgain':'toss')}
+  return
+ }
+ if(k==='KeyY'&&p==='play'&&nearLake()){action('swans');return}
  if(p==='fish'){
   if(k==='Escape')action(fishing.book?'closeBook':'leave')
   if(k==='Space'||k==='Enter'){e.preventDefault();fishAction('cast')}
