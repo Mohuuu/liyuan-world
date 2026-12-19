@@ -75,7 +75,7 @@ function rainField(t,amount){
  v.needsUpdate=true
 }
 function dayScene(){
- const p=state.page,cin=p==='home'||p==='tour'||(p==='map'||p==='stops')&&!state.z
+ const p=state.page,cin=p==='intro'||p==='home'||p==='tour'||(p==='map'||p==='stops')&&!state.z
  const on=!yard.root.visible&&p!=='rift'&&p!=='school'&&realmPower===0&&!hall.visible
  const {hour:h,t,cloud:c,rain:r}=cin?filmDay:day
  const dark=night.value=on?ease((abs(h-12.2)-5.98)/1.28):0

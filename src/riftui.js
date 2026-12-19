@@ -6,6 +6,7 @@ function portalBtn(k,s,x,y,w,h,active=false,size=22){
  hit(k,x,y,w,h)
 }
 function home(){
+ if(hand)return phoneHome()
  const x=portrait?38:W*.05,w=portrait?W-2*x:min(494,W*.49)
  shade(0,0,W,H*.34,'#080f30b0','#0d144300')
  shade(0,H*.56,W,H*.44,'#06082a00','#090c28d9')
@@ -13,15 +14,16 @@ function home(){
  brand(x,42,.94)
  txt('深圳大学  ·  粤海校区',W-x,63,portrait?18:21,paper,750,'right',sans,7)
  let y=portrait?max(134,H*.118):H*.151
- txt('V 1.0    /    校 园 生 活',x,y,21,frost,850,'left',sans,6)
+ txt('V 1.1    /    校 园 生 活',x,y,21,frost,850,'left',sans,6)
  txt('荔园世界',x-5,y+(portrait?76:72),min(w*.232,103),paper,900,'left',serif,14)
  txt('今天也要守护荔园',x+1,y+(portrait?148:146),portrait?30:34,paper,800,'left',sans,8)
  const a=portrait?H-403:H-378
  const side=recent?min(160,w*.38):w
  if(recent)portalBtn('resume','继续  ·  '+locationName(recent),x,a-71,w-side-9,59,true,w<435?17:21)
  portalBtn('pocket','存档与设置',x+w-side,a-71,side,59,false,21)
- portalBtn('wander','漫步荔园   ↗',x,a,w-151,75,true,w<440?21:29)
+ portalBtn('wander',firstVisit()?'开始游戏   ↗':'漫步荔园   ↗',x,a,w-151,75,true,w<440?21:29)
  portalBtn('rift','进入裂缝',x+w-141,a,141,75,false,21)
+ portalBtn('intro','重看序章',W-192,106,141,54,false,20)
  const gap=10,cw=(w-gap*2)/3
  for(let [i,k] of ['start','lake','school','map','class','tour'].entries())
   portalBtn(k,['骑车','钓鱼','赶早八','校园地图','直接上课','观看预告'][i],x+(i%3)*(cw+gap),a+86+floor(i/3)*64,cw,55,false,21)

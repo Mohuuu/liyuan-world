@@ -50,9 +50,9 @@ function minimap(x,y,r){
 }
 function mapPage(){
  box(0,0,W,H,0,'#052925d9')
- let n=portrait?min(W-56,H-497):min(H-135,W-443),x=portrait?(W-n)/2:(W-n-343)/2,y=portrait?101:(H-n)/2+16
+ let n=portrait?min(W-56,H-548):min(H-135,W-443),x=portrait?(W-n)/2:(W-n-343)/2,y=portrait?101:(H-n)/2+16
  box(x-6,y-6,n+12,n+12,22,paper);ctx.save();ctx.beginPath();ctx.roundRect(x,y,n,n,17);ctx.clip();ctx.drawImage(plan,x,y,n,n);ctx.restore()
- let mx=portrait?x:x+n+37,my=portrait?y+n+34:y
+ let mx=portrait?(W-min(W-42,760))/2:x+n+37,my=portrait?y+n+34:y
  txt('校园地图',x,y-43,30,paper,850)
  txt('已打卡 '+stamps.size+' / 12',x+152,y-40,19,lime)
  btn('back','关闭  ×',x+n+(portrait?0:342)-117,y-62,117,42,false,19)
@@ -65,7 +65,7 @@ function mapPage(){
   if(i<2){ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ax,ay);ctx.stroke()}
   dot(ax,ay,16,paper);dot(ax,ay,14,c);txt(num(i+1),ax,ay,15,paper,800,'center')
   hit('to'+i,ax-15,ay-15,30,30)
-  let step=portrait?52:n/13.56,ty=my+step*(portrait?floor(i/2):i),tw=portrait?(n-12)/2:305,tx=mx+(portrait?i%2*(tw+12):0)
+  let step=portrait?52:n/13.56,ty=my+step*(portrait?floor(i/2):i),tw=portrait?(min(W-42,760)-12)/2:305,tx=mx+(portrait?i%2*(tw+12):0)
   box(tx,ty,tw,step-6,11,active?lime:'#f0fff217')
   txt(num(i+1),tx+14,ty+step/2-3,17,active?ink:lime,800)
   txt(i===8?name+' · 钓鱼':i===11?'设计楼 · 上课':name,tx+54,ty+step/2-3,min(21,step*.53),active?ink:paper,700)
@@ -76,11 +76,11 @@ function mapPage(){
  let cy=portrait?my+323:y+n-56
  if(before==='home'||state.aboard||state.air)txt('点选地点，直接抵达',mx,cy+19,18,lime)
  else{
-  let w=portrait?(n-14)/2:147
+  let w=portrait?(min(W-42,760)-14)/2:147
   btn('routeMode','路线导航',mx,cy,w,46,mapMode==='navigate')
   btn('jumpMode','直接抵达',mx+w+10,cy,w,46,mapMode==='direct')
  }
- txt('简化场景  ·  地图数据 © OpenStreetMap contributors',x,y+n+(portrait?422:30),15,paper,400)
+ txt('简化场景  ·  地图数据 © OpenStreetMap contributors',portrait?mx:x,y+n+(portrait?419:30),15,paper,400)
 }
 function drawLines(x,y,u,big){
  const put=(p)=>[x+u*p.x,y-u*p.y]
@@ -148,77 +148,6 @@ function stationsUI(){
  txt('游戏环线  ·  约 2 分半一圈  ·  每站停靠 4 秒',x+38,y+606,20,paper)
  txt('到站按 E 下车，途中可提前预约下一站。',x+38,y+643,19,lime)
 }
-function playUI(){
- if(delivery){
-  roadMarks();deliveryUI()
-  btn('cycle',state.ride?'还车':'骑车',24,29,138,59,true)
-  if(hand){
-   let x=153,y=H-158,r=padRatio()
-   dot(x,y,94*r,'#06282288');dot(x,y,65*r,'#edfff340');dot(x+joy.x*62*r,y+joy.y*62*r,35*r,paper)
-   hit('joy',x-108*r,y-108*r,216*r,216*r)
-   btn('fast',state.sprint?'常速':'加速',W-188,H-122,136,67,state.sprint)
-   btn('cruise',cruise?'停止前进':'持续前进',W/2-66,H-106,132,62,cruise)
-  }
-  minimap(W-123,125,85)
-  if(!hand){box(W/2-350,H-94,700,53,22,deep);txt('W 前进     A D 转向     Shift 加速     R 交餐     Esc 放弃',W/2,H-68,21,paper,720,'center')}
-  if(goal>=0&&trail.length>0){
-   let v=trail[min(5,trail.length-1)]
-   marker(W/2,portrait?350:254,atan2(v[0]-state.x,v[1]-state.y)-state.yaw,22)
-  }
-  return
- }
- const s=state,[i,d]=closest(),near=nearby()
- roadMarks()
- dayHUD()
- shade(0,0,W,169,'#002c3161','#032e3100')
- box(28,29,portrait?244:262,89,19,deep)
- const mode=s.air?'航拍  /  '+round(s.z)+' m':s.aboard?'L1  /  '+(halt?'停靠中':'下一站'):s.ride?'骑行  /  '+(s.speed*3.6).toFixed(1)+' km/h':'步行  /  '+num(stamps.size)+' 个打卡点'
- txt(mode,49,54,18,lime,700)
- txt(s.aboard?stops[halt?station:(station+1)%6][0]:d<84?spots[i][0]:'粤海校区',49,88,27)
- minimap(W-123,125,85)
- btn('map','校园地图',W-200,226,154,46)
- if(!s.aboard)btn('flight',s.air?'返回地面':'切换航拍',W-200,283,154,46)
- btn('pocket',hand?'存档':'P 存档',176,192,portrait?96:110,51,false,20)
- btn('home','主页',28,133,98,46)
- btn('rift',hand?'异次元':'G  异次元',28,192,139,51,true,21)
- if(!s.air)btn('view',s.aboard?(s.first?'车外视角':'车内视角'):s.first?'第三人称':'第一人称',135,133,145,46)
- if(!delivery)btn('venture',hand?'驿站创业':'N  驿站创业',28,378,172,50,true,20)
- if(goal>=0){
-  let cx=W*.5+(portrait?9:0),y=portrait?277:63,w=portrait?min(335,W-438):360
-  box(cx-w/2,y-30,w,60,28,deep)
-  let a=trail[min(4,trail.length-1)],angle=atan2(a[0]-s.x,a[1]-s.y)-s.yaw
-  marker(cx-w/2+(portrait?20:29),y,angle,portrait?10:13)
-  txt(spots[goal][0]+'   '+round(targetDist)+' m',cx-w/2+(portrait?37:59),y,portrait?17:21,lime)
-  txt('×',cx+w/2-28,y,30,paper);hit('cancel',cx+w/2-56,y-30,56,60)
- }
- if(!s.air&&!s.aboard){
-  if(nearClass())btn('class',hand?'去上课':'R  去上课',W-209,467,163,58,true,22)
-  if(nearLake())btn('fish',hand?'湖畔钓鱼':'R  湖畔钓鱼',W-209,467,163,58,true,22)
-  btn('cycle',s.ride?'还车':'骑车',W-200,343,154,53,true,23)
-  btn('stations','小巴站台',W-200,407,154,48)
-  if(near>=0)btn('bus','上车  L1',W-200,467,154,58,true,22)
- }else if(s.aboard){
-  btn('bus',halt?'立即下车':exitAt<0?'下站下车':'取消预约',W-211,292,169,60,true,22)
-  let left=mod(stops[(station+1)%6][1]-line)*.5
-  txt(halt?'停靠 '+Math.ceil(halt)+' s':'距站 '+round(left)+' m',W-123,386,20,paper,700,'center',sans,5)
- }
- if(hand&&!s.aboard){
-  let x=153,y=H-158;dot(x,y,94*padRatio(),'#06282262');dot(x,y,65*padRatio(),'#edfff340');dot(x+joy.x*62*padRatio(),y+joy.y*62*padRatio(),35*padRatio(),paper);hit('joy',x-108*padRatio(),y-108*padRatio(),216*padRatio(),216*padRatio())
-  btn('fast',s.sprint?'常速':'加速',W-188,H-122,136,67,s.sprint)
-  if(s.air){btn('up','升高',W-183,H-280,130,60);btn('down','降低',W-183,H-204,130,60)}
-  else btn('leap',s.ride?'铃铛':'跳跃',W-183,H-209,130,65)
-  btn('cruise',cruise?'停止前进':'持续前进',W/2-66,H-106,132,62,cruise,20)
- }else{
-  let label=s.air?'WASD 平移    Q / E 升降    拖动转向    F 落地    M 地图':s.aboard?(hand?'拖动环顾  ·  点右侧按钮下车':'V 车内外视角    拖动环顾    E 预约 / 下车    H 隐藏界面'):s.ride?'W 骑行    A D 转向    S 刹车    Shift 加速    空格 响铃    B 还车    M 导航':'WASD 移动    空格 跳跃    B 骑车    E 搭小巴    V 视角    F 航拍    M 导航'
-  box(W/2-min(W*.47,408),H-93,min(W*.94,816),50,25,deep);txt(label,W/2,H-68,19,paper,600,'center')
- }
- if(elapsed<chimeAt+.62)txt('叮 铃 ♪',W*.5,H*.36,32,lime,900,'center',sans,7)
- txt('© OpenStreetMap contributors',W-20,H-16,14,paper,500,'right',sans,4)
- if(elapsed<until){
-  let y=portrait?H*.746:hand?H-160:149
-  box(W/2-219,y-25,438,50,25,deep);txt(msg,W/2,y,20,lime,700,'center')
- }
-}
 function paint(){
  ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,W,H);buttons=[]
  if(pocket){panel();return}
@@ -231,6 +160,7 @@ function paint(){
  if(state.page==='sky')dayMenu()
  if(state.page==='map')mapPage()
  if(state.page==='stops')stationsUI()
- if(state.page==='tour')reel()
- if(state.page!=='tour')medalBanner()
+ if(state.page==='tour'){if(music===featureTrack)feature.titles();else reel()}
+ if(state.page==='intro')storyHUD()
+ if(!campusMenu&&!['tour','intro'].includes(state.page))medalBanner()
 }

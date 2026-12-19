@@ -152,5 +152,5 @@ function reel(){
  }
  box(0,H-5,W*state.time/60,5,0,frost)
  buttons=[]
- if(!manual){portalBtn('home','退出预告',W-188,123,149,51);portalBtn('sound',music.muted?'开声音':'静音',W-309,123,105,51)}
+ if(!manual){portalBtn('tour','新版预告',W-470,123,148,51);portalBtn('home','退出预告',W-188,123,149,51);portalBtn('sound',music.muted?'开声音':'静音',W-309,123,105,51)}
 }

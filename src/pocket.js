@@ -94,6 +94,7 @@ function restore(o,replace){
 }
 function closePanel(){pocket='';pending=null;pocketMsg='';buttons=[];last=0}
 function openPanel(){
+ campusMenu=false;releaseLook()
  if(state.page==='play')checkpoint()
  else if(recent)recent={...recent,...currentStats()}
  resetInput();pocket='save';pending=null;pocketMsg=''
@@ -157,7 +158,7 @@ function pauseOutside(){
  if(!window.ready)return
  checkpoint();cruise=false;pressed={};joy={x:0,y:0};touch={}
  if(duel&&duel.phase==='fight'&&!duel.paused)realmAction('pause')
- if(!pocket&&state.page==='play')openPanel()
+ if(!pocket&&!campusMenu&&state.page==='play')openPanel()
 }
 addEventListener('pagehide',pauseOutside)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseOutside();last=0})

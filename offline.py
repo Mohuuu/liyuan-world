@@ -11,6 +11,8 @@ def sub(text,old,new):
 
 html=(out/'index.html').read_text()
 html=sub(html, 'src="teaser.m4a"', 'src="data:audio/mp4;base64,'+encoded('teaser.m4a')+'"')
+html=sub(html, 'src="promo.m4a"', 'src="data:audio/mp4;base64,'+encoded('promo.m4a')+'"')
+html=sub(html, 'src="opening.m4a"', 'src="data:audio/mp4;base64,'+encoded('opening.m4a')+'"')
 html=sub(html, "await (await fetch('campus.bin')).arrayBuffer()", "Uint8Array.from(atob('"+encoded('campus.bin')+"'),c=>c.charCodeAt(0))")
 html=sub(html,"if(k==='board')pollBoard();return","return")
 html=sub(html,"function action(k){","""function action(k){

@@ -1,5 +1,9 @@
-const music=document.getElementById('music')
+const classicTrack=document.getElementById('music'),featureTrack=document.getElementById('promo')
+let music=featureTrack
 function frame(){
+ if(state.page!=='play'||pocket){campusMenu=false;releaseLook()}
+ if(state.page!=='play'||delivery)guide=null
+ if(letterRig)letterRig.visible=false
  const wasInHall=hall.visible,wasDepot=yard.root.visible
  yard.root.visible=magicFish.visible=false;mealBag.visible=!!delivery&&state.page==='play'
  if(state.page==='rift'){
@@ -36,22 +40,40 @@ start().catch(e=>{console.error(e.stack);window.failed=true;document.getElementB
 let before='home',last=0
 function loop(t){
  let dt=last?clamp((t-last)/1000,0,.092):0;last=t
- if(pocket){paint();requestAnimationFrame(loop);return}
+ if(pocket||campusMenu){paint();requestAnimationFrame(loop);return}
+ if(state.page==='intro'){
+  if(!document.hidden)state.time+=dt
+  if(!openingMusic.paused&&openingMusic.currentTime>.05)state.time=max(state.time-dt,openingMusic.currentTime)
+  if(state.time>=storyDuration-.01){finishStory();grabLook(false)}
+ }
  if(state.page==='rift')realmStep(dt)
  else if(state.page!=='map')elapsed+=dt
  if(state.page==='tour'){
   state.time+=dt
   if(music.currentTime>.05&&!music.paused)state.time=music.currentTime
-  if(state.time>=60)action('home')
+  if(state.time>=(music===featureTrack?40:60))action('home')
  }
  if(state.page==='fish'&&!fishing.book)fishTick(dt)
  if(state.page==='school')studyTick(dt)
- tickDay(dt);walk(dt)
+ tickDay(dt);walk(dt);guideTick()
  businessTick(dt);syncMedals()
  if(['play','fish','shop'].includes(state.page)&&(saveDelay-=dt)<=0)checkpoint()
  frame();requestAnimationFrame(loop)
 }
 function action(k){
+ const was=canExplore()
+ if(k==='mobileMenu'){setMenu(!campusMenu);return}
+ if(campusMenu){campusMenu=false;menuWelcome=false;last=0;buttons=[]}
+ if(k==='skipGuide')finishGuide()
+ else if(k==='teach')beginGuide()
+ else if(k==='intro'&&state.page==='home')startStory(false)
+ else if(state.page==='intro'){if(k==='skipIntro')finishStory();else if(k==='storySound')storySound()}
+ else if(k==='wander'&&state.page==='home'&&firstVisit())startStory(true)
+ else if(k!=='continueRun')doAction(k)
+ if(!canExplore())releaseLook()
+ else if(!was)grabLook()
+}
+function doAction(k){
  if(k==='sourceMap'&&state.page==='home'){window.open('https://github.com/Mohuuu/liyuan-world','_blank','noopener,noreferrer');return}
  if(biz){shopAction(k);return}
  if(delivery&&!pocket){
@@ -86,16 +108,35 @@ function action(k){
  if(k==='home'){stopRoute();state.ride=state.aboard=state.air=state.first=false;state.page='home';state.z=0;music.pause()}
  if(k==='map'){mapMode='navigate';before=state.page;state.page='map'}
  if(k==='back')state.page=before
- if(k==='tour'){music.muted=!prefs.sound;music.volume=volume();state.page='tour';state.time=0;music.currentTime=0;music.play().catch(()=>{})}
+ if(k==='watchPlay'&&state.page==='tour'){
+  music.pause();state.page='home';action(recent?'resume':'wander');return
+ }
+ if(k==='tour'||k==='classic'){
+  const start=state.page!=='tour'
+  const mute=start?!prefs.sound:music.muted,level=start?volume():music.volume
+  music.pause();music=k==='classic'?classicTrack:featureTrack
+  music.muted=mute;music.volume=level;state.page='tour';state.time=0;music.currentTime=0
+  music.play().catch(()=>{})
+ }
 }
 function pos(e){
- let x=e.clientX*W/innerWidth,y=e.clientY*H/innerHeight
+ const rect=hud.getBoundingClientRect()
+ let x=(e.clientX-rect.left)*W/rect.width,y=(e.clientY-rect.top)*H/rect.height
  let b=buttons.find(o=>x>=o.x&&x<=o.x+o.w&&y>=o.y&&y<=o.y+o.h)
  return {x,y,key:b?.key||''}
 }
 hud.addEventListener('pointerdown',e=>{
  e.preventDefault()
+ mouseMode=e.pointerType==='mouse'
+ if(!mouseMode&&softLook)freeLook(false)
+ if(looking()){
+  if(e.button===2)setMenu(true)
+  else if(!locked())grabLook()
+  return
+ }
  let p=pos(e),k=p.key
+ if(campusMenu&&!k){setMenu(false);return}
+ if(canExplore()&&!k&&mouseMode&&!manual){grabLook();return}
  if(pocket&&!k)return
  if(state.page==='sky'&&!k)return
  hud.setPointerCapture(e.pointerId)
@@ -113,12 +154,13 @@ function joystick({x,y}){
  joy.x=u/m;joy.y=v/m
 }
 hud.addEventListener('pointermove',e=>{
+ if(looking())return
  let p=pos(e),a=touch[e.pointerId]
  hover=e.pointerType==='mouse'?p.key:'';hud.style.cursor=hover?'pointer':state.page==='play'?'grab':'default'
  if(!a)return
  if(a.key==='joy')joystick(p)
- else if(!a.key&&state.page==='play'){
-  state.yaw+=(p.x-a.x)*.0041*[.6,1,1.65][prefs.look];state.tilt=clamp(state.tilt+(p.y-a.y)*.0035*[.6,1,1.65][prefs.look],-1.53,1.35)
+ else if(!a.key&&canExplore()){
+  turnView(p.x-a.x,p.y-a.y)
   a.x=p.x;a.y=p.y
  }
 })
@@ -133,19 +175,29 @@ function end(e){
 }
 for(let t of ['pointerup','pointercancel','lostpointercapture'])hud.addEventListener(t,end)
 hud.addEventListener('contextmenu',e=>e.preventDefault())
-hud.addEventListener('wheel',e=>{if(state.air&&state.page==='play')state.z=clamp(state.z+e.deltaY*.29,100,740)})
+hud.addEventListener('wheel',e=>{if(state.air&&canExplore())state.z=clamp(state.z+e.deltaY*.29,100,740)})
 addEventListener('keydown',e=>{
- if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return
+ if(e.metaKey||e.ctrlKey||e.altKey)return
+ if(e.code==='Tab'&&state.page==='play')e.preventDefault()
+ if(e.repeat)return
  const k=e.code,p=state.page
- if(pocket){if(k==='Escape'||k==='KeyP')closePanel();return}
+ if(p==='intro'){
+  if(['Escape','Space','Enter','KeyX'].includes(k)){e.preventDefault();action('skipIntro')}
+  return
+ }
+ if(pocket){if(k==='Escape'||k==='KeyP'){closePanel();grabLook()}return}
+ if(p==='play'){
+  if(k==='Tab'||k==='Escape'){e.preventDefault();setMenu(!campusMenu);return}
+  if(k==='KeyX'&&guide){action('skipGuide');return}
+  if(campusMenu)return
+ }
  if(biz){
-  if(k==='Escape')shopAction('closeBiz')
+  if(k==='Escape')action('closeBiz')
   else if(/^Digit[123]$/.test(k))shopAction('bin'+(Number(k[5])-1))
   return
  }
  if(delivery&&p==='play'){
   if(k==='Enter'||k==='KeyR'){handOver();return}
-  if(k==='Escape'){cancelOrder();return}
   if(!['KeyA','KeyW','KeyS','KeyD','KeyB','Space','KeyV','KeyL','KeyJ','ShiftLeft','ShiftRight'].includes(k)&&!k.startsWith('Arrow'))return
  }
  if((p==='play'||p==='home')&&k==='KeyN'){action('venture');return}
@@ -154,7 +206,7 @@ addEventListener('keydown',e=>{
  if(p==='play'&&(k==='KeyT'||k==='KeyC')){action(k==='KeyT'?'sky':'chat');return}
  if(p==='rift'){
   e.preventDefault()
-  if(k==='Escape')realmAction('return')
+  if(k==='Escape')action('return')
   else if(k==='Enter')realmAction('enter')
   else if(k==='KeyF'){pressed.KeyF=true;realmAction('guard')}
   else if(k==='KeyL')realmAction('pulse')
@@ -171,7 +223,7 @@ addEventListener('keydown',e=>{
  }
  if(k==='KeyR'&&p==='play'&&nearClass()){action('class');return}
  if(p==='fish'){
-  if(k==='Escape')fishAction(fishing.book?'closeBook':'leave')
+  if(k==='Escape')action(fishing.book?'closeBook':'leave')
   if(k==='Space'||k==='Enter'){e.preventDefault();fishAction('cast')}
   if(k==='KeyG')fishAction(fishing.book?'closeBook':'book')
   return

@@ -4,7 +4,7 @@ function scoreStats(){
  return [stamps.size,creditsEarned(grades),found(logbook),honors.best,+s.parry,s.level,s.sites,s.meals,s.profit,s.orders,s.loads,s.days,s.parcels,s.riders]
 }
 function syncMedals(){
- if(!window.ready||state.page==='tour')return
+ if(!window.ready||state.page==='tour'||state.page==='intro')return
  const goals=stageGoals(),all=goals.every(x=>x[1])
  const names=goals.filter(z=>z[1]).map(z=>z[0])
  const stamp=names.join('|')+':'+rankIndex(shop())
