@@ -165,10 +165,20 @@ function realmAction(k){
  let q=duel
  if(k==='withdraw'&&q.phase==='end'){changePhase(q,'close');fishTone([784,659,523]);return}
  if(k==='return'){backToCampus();return}
+ if(q.lesson){
+  if(k==='lessonBack'){resetInput();duel=encounter('gate',honors.best+1,false,q.site);duel.mode='train'}
+  if(k==='guard'){
+   if(!q.result)guardDown(q)
+   else if(q.result==='未格挡'&&q.t-q.impactAt<.5)q.result='按晚了'
+  }
+  return
+ }
  if(k==='pause'&&q.phase==='fight'){
   guardUp(q,true);q.queued=0;q.paused=!q.paused;pressed={};joy={x:0,y:0};touch={};return}
  if(q.paused)return
  if(q.phase==='gate'){
+  if(['train','ranked','modes'].includes(k)){q.mode=k==='modes'?'':k;buttons=[];return}
+  if(k==='parryLesson'||k==='enter'&&q.mode==='train'){startLesson(q.site);return}
   if(/^rival[012]$/.test(k)){q.practiceRival=Number(k.at(-1));return}
   if(/^charm[124]$/.test(k)){equip(q,Number(k.slice(-1)));return}
   if(/^arena[0-4]$/.test(k)){arenaChoice(Number(k.slice(-1)));return}
@@ -332,6 +342,23 @@ function finishTick(q,dt){
  q.shake=max(0,q.shake-dt)
  if(q.endTime>1.82)q.phase='end'
 }
+function startLesson(site,tries=0,wins=0){
+ resetInput()
+ duel=Object.assign(encounter('fight',2,true,site),{lesson:true,tries,wins,wait:.84,charms:0})
+ duel.beast.species=1
+}
+function lessonTick(q,dt){
+ const steps=Math.ceil(dt*90)
+ for(let i=0;i<steps;i++){
+  duelTick(q,dt/steps,0,0,false,true)
+  if(!q.result&&(q.perfects||q.beast.move?.hit)){
+   q.result=q.perfects?'完美格挡成功':q.lastPress>=0?'按早了':'未格挡'
+   q.impactAt=q.t;q.tries++;q.wins+=q.perfects;q.wait=100
+   guardUp(q,true)
+  }
+ }
+ if(q.result&&q.t-q.impactAt>1.65)startLesson(q.site,q.tries,q.wins)
+}
 function realmStep(dt){
  const q=duel;if(!q||q.paused)return
  if(q.stop>0){
@@ -339,6 +366,7 @@ function realmStep(dt){
   if(dt<1e-7)return
  }
  q.clock+=dt
+ if(q.lesson){lessonTick(q,dt);return}
  if(q.phase==='close'){q.t+=dt;if(q.t>=1.95)backToCampus()}
  else if(q.phase==='gate')q.t+=dt
  else if(q.phase==='rise'){q.t+=dt;if(q.t>=2.75)changePhase(q,'fight')}
@@ -370,6 +398,7 @@ function drawRealm(q,t){
  m.rings.forEach((x,i)=>x.rotation.z=t*(i%2?.32:-.29)+i*.87)
  m.stars.rotation.y=.057*t;m.stars.visible=factor>.04||!closing
  m.debris.forEach((obj,i)=>{
+  obj.visible=!q.lesson
   const a=i*2.4+t*.047
   obj.position.set(sin(a)*(14+i%7),4+i%14+.78*sin(t+i),cos(a)*(18+i%9))
   obj.rotation.set(a*3,t*.34+i,t*.31+i);obj.scale.setScalar((.19+.09*(i%7))*(closing?factor:1))

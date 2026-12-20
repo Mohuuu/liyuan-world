@@ -48,7 +48,7 @@ function snapshot(){
  const s=state.page==='rift'?suspended:state
  let player={}
  for(const k of playerKeys)player[k]=s[k]
- return {schema:'lyw-10',date:Date.now(),player,sky:{...day},bus:{line,station,halt,exitAt},goal,...currentStats()}
+ return {schema:'lyw-10',date:Date.now(),player,sky:{...day},bus:{line,station,halt,exitAt},goal,sunset:sunsetRoute&&goal===8,...currentStats()}
 }
 function checkpoint(){
  if(!window.ready)return
@@ -72,7 +72,7 @@ function locationName(o){
  for(let [s,a,b] of spots){let d=hypot(a-x,b-y);if(d<best){best=d;name=s}}
  return name+(best>35?'附近':'')
 }
-function restore(o,replace){
+function restore(o,replace,resumeRoute=true){
  if(!validSave(o)){pocketMsg='存档无法读取，当前进度已保留';return}
  if(replace){
   const v=copyData(o)
@@ -88,7 +88,7 @@ function restore(o,replace){
  if(state.aboard){const a=onRoad(line);state.x=a.x;state.y=a.y;state.z=1.85}
  else if(!state.air)state.z=terrain(state.x,state.y)/6+1.75
  chatWith=null;chatEnd=-1;nearPal=null;footpaths.forEach(p=>p.pause=0)
- if(o.goal>=0&&!state.air&&!state.aboard)navigate(o.goal)
+ if(resumeRoute&&o.goal>=0&&!state.air&&!state.aboard){navigate(o.goal);sunsetRoute=o.goal===8&&o.sunset===true}
  recent=copyData(o);putLocal(slotKey+'auto',recent);saveDelay=5
  note(canStore?'已继续  ·  '+locationName(o):'本次可玩，浏览器未允许保存')
 }

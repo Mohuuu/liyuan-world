@@ -5,35 +5,6 @@ function portalBtn(k,s,x,y,w,h,active=false,size=22){
  txt(s,x+w/2,y+h/2,size,a||active?'#112342':paper,800,'center')
  hit(k,x,y,w,h)
 }
-function home(){
- if(hand)return phoneHome()
- const x=portrait?38:W*.05,w=portrait?W-2*x:min(494,W*.49)
- shade(0,0,W,H*.34,'#080f30b0','#0d144300')
- shade(0,H*.56,W,H*.44,'#06082a00','#090c28d9')
- if(!portrait)shade(0,0,W*.55,H,'#080d2cf2','#0b103000',true)
- brand(x,42,.94)
- txt('深圳大学  ·  粤海校区',W-x,63,portrait?18:21,paper,750,'right',sans,7)
- let y=portrait?max(134,H*.118):H*.151
- txt('V 1.4    /    入 学 风 云',x,y,21,frost,850,'left',sans,6)
- txt('荔园世界',x-5,y+(portrait?76:72),min(w*.232,103),paper,900,'left',serif,14)
- txt('你的江湖名  ·  '+heroName,x+1,y+(portrait?148:146),min(26,w/17),paper,800,'left',sans,8)
- const a=portrait?H-403:H-378
- const side=recent?min(160,w*.38):w
- if(recent)portalBtn('resume','继续  ·  '+locationName(recent),x,a-71,w-side-9,59,true,w<435?17:21)
- portalBtn('pocket','存档与设置',x+w-side,a-71,side,59,false,21)
- portalBtn('wander',firstVisit()?'开始游戏   ↗':'漫步荔园   ↗',x,a,w-151,75,true,w<440?21:29)
- portalBtn('rift','进入裂缝',x+w-141,a,141,75,false,21)
- portalBtn('intro','重看序章',W-192,106,141,54,false,20)
- portalBtn('swans','文山湖 · 喂天鹅',W-390,106,185,54,false,20)
- const gap=10,cw=(w-gap*2)/3
- for(let [i,k] of ['start','lake','school','map','class','tour'].entries())
-  portalBtn(k,['骑车','钓鱼','赶早八','校园地图','直接上课','观看预告'][i],x+(i%3)*(cw+gap),a+86+floor(i/3)*64,cw,55,false,21)
- ticket('venture','菜鸟驿站  ·  创业',x,a+216,w*.58,60,2,21)
- ticket('awards','荣誉与排行',x+w*.58+10,a+216,w*.42-10,60,0,20)
- credits()
- txt('游戏源码  ·  GitHub ↗',W*.947,H-76,18,frost,750,'right',sans,5)
- hit('sourceMap',W*.947-224,H-98,236,43)
-}
 function life(a,x,y,w,c,name){
  box(x,y,w,83,16,midnight)
  txt(name,x+19,y+26,22,paper,850);txt(a.hp+' / '+a.cap,x+w-17,y+26,18,c,800,'right')
@@ -45,44 +16,64 @@ function realmUI(q,demo=false){
  shade(0,0,W,176,'#09113773','#09113700')
  shade(0,H-197,W,197,'#090c2800','#090c28a9')
  if(phase==='gate'){
+  if(!q.mode){
+   const w=min(544,W-56),a=(W-w)/2,y=H-323
+   portalBtn('return','返回校园',W-188,30,154,60)
+   box(a,y,w,286,24,midnight)
+   txt('异次元裂缝',a+26,y+47,32,paper,880,'left',serif)
+   portalBtn('train','练一招    /    不计分',a+23,y+89,w-46,76,true,25)
+   portalBtn('ranked','正式挑战    /    争取荣誉',a+23,y+182,w-46,76,false,24)
+   return
+  }
   arenaGateUI(q)
   const w=portrait?min(W-45,636):min(516,W*.53),v=H-528
   x=portrait?x:33+w/2
   const l=x-w/2+21
   box(x-w/2,v,w,502,23,midnight)
-  txt(arenas[q.site].name+' · '+rivals[(q.wave-1)%3],l,v+38,28,paper,900,'left',serif)
-  txt('已过 '+honors.best+' 波',l+w-43,v+38,20,frost,750,'right')
-  const warn=q.changeAt!=null&&q.t-q.changeAt<1.6
-  txt(warn?'已满两件，点亮起的饰品即可卸下':'战前饰品    /    最多装备两件',l,v+85,19,warn?'#ffb173':'#c1d1ec',740)
-  const ww=(w-60)/3
-  ;['风羽','玉盾','铁腕'].forEach((name,i)=>{
-   const mask=1<<i,on=!!(q.charms&mask),a=l+(ww+9)*i
-   box(a,v+110,ww,79,13,on?'#184d59':'#293657')
-   txt((on?'✓  ':'')+name,a+ww/2,v+133,21,on?frost:paper,810,'center')
-   txt(['闪避 +8%','格挡 +6%','投掷 +8'][i],a+ww/2,v+166,17,on?'#c7fcee':'#c4cde3',680,'center')
-   hit('charm'+mask,a,v+110,ww,79)
-  })
-  portalBtn('enter','第 '+q.wave+' 波   /   '+suits[q.gear]+'    ↗',l,v+206,w-42,64,true,25)
-  if(honors.best>0)portalBtn('first','从第 1 波开始',l,v+278,w-42,44,false,18)
-  else txt(hand?'靠近投掷  ·  半血后可切换力量模式':'E  近身投掷     R  半血切换力量模式',x,v+304,19,'#ffda94',690,'center')
-  txt('练习对手',l,v+350,18,'#a7bdda',700)
-  const span=(w-140)/3
-  rivals.forEach((name,i)=>portalBtn('rival'+i,name,l+95+i*span,v+326,span-6,46,i===q.practiceRival,19))
-  for(let i=0;i<2;i++){
-   const a=l+i*(w-31)/2,b=(w-53)/2
-   box(a,v+377,b,97,14,hover===(i?'red':'pro')?'#43557a':'#2c3b61')
-   txt(i?'发波与闪避':'投掷与格挡',a+b/2,v+409,22,i?'#ffb795':frost,820,'center')
-   txt(i?'梦幻套 · 不计分':'职业套 · 不计分',a+b/2,v+446,17,paper,650,'center')
-   hit(i?'red':'pro',a,v+377,b,97)
+  if(q.mode==='ranked'){
+   txt(arenas[q.site].name+' · '+rivals[(q.wave-1)%3],l,v+38,28,paper,900,'left',serif)
+   txt('已过 '+honors.best+' 波',l+w-43,v+38,20,frost,750,'right')
+   const warn=q.changeAt!=null&&q.t-q.changeAt<1.6
+   txt(warn?'已满两件，点亮起的饰品即可卸下':'战前饰品    /    最多装备两件',l,v+85,19,warn?'#ffb173':'#c1d1ec',740)
+   const ww=(w-60)/3
+   ;['风羽','玉盾','铁腕'].forEach((name,i)=>{
+    const mask=1<<i,on=!!(q.charms&mask),a=l+(ww+9)*i
+    box(a,v+110,ww,79,13,on?'#184d59':'#293657')
+    txt((on?'✓  ':'')+name,a+ww/2,v+133,21,on?frost:paper,810,'center')
+    txt(['闪避 +8%','格挡 +6%','投掷 +8'][i],a+ww/2,v+166,17,on?'#c7fcee':'#c4cde3',680,'center')
+    hit('charm'+mask,a,v+110,ww,79)
+   })
+   portalBtn('enter','第 '+q.wave+' 波   /   '+suits[q.gear]+'    ↗',l,v+206,w-42,64,true,25)
+   if(honors.best>0)portalBtn('first','从第 1 波开始',l,v+278,w-42,44,false,18)
+   else txt(hand?'靠近投掷  ·  半血后可切换力量模式':'E  近身投掷     R  半血切换力量模式',x,v+304,19,'#ffda94',690,'center')
+   portalBtn('modes','←  切换模式',l,v+412,w-42,61)
+  }else{
+   txt('练一招',l,v+39,28,paper,880)
+   portalBtn('modes','←  切换模式',l+w-194,v+13,151,53,false,19)
+   portalBtn('parryLesson','潮钳   /   完美格挡    ↗',l,v+91,w-42,77,true,25)
+   txt('只练一次冲锋，自动重复。',l,v+207,22,paper,750)
+   txt('等金条进入亮区，'+(hand?'点格挡':'按 F')+'。',l,v+245,20,'#ffdb94',720)
+   txt('自由练习',l,v+300,22,frost,780)
+   txt('练习对手',l,v+350,18,'#a7bdda',700)
+   const span=(w-140)/3
+   rivals.forEach((name,i)=>portalBtn('rival'+i,name,l+95+i*span,v+326,span-6,46,i===q.practiceRival,19))
+   for(let i=0;i<2;i++){
+    const a=l+i*(w-31)/2,b=(w-53)/2
+    box(a,v+377,b,97,14,hover===(i?'red':'pro')?'#43557a':'#2c3b61')
+    txt(i?'发波与闪避':'投掷与格挡',a+b/2,v+409,22,i?'#ffb795':frost,820,'center')
+    txt(i?'梦幻套 · 不计分':'职业套 · 不计分',a+b/2,v+446,17,paper,650,'center')
+    hit(i?'red':'pro',a,v+377,b,97)
+   }
   }
  }else if(phase==='rise'||phase==='close'){
   let fade=phase==='rise'?q.t:1.72-q.t
   if(fade>.36&&fade<1.25)box(0,0,W,H,0,'rgba(198,251,255,'+.29*sin(PI*(fade-.36)/.89)+')')
-  txt(phase==='rise'?'第 '+q.wave+' 波   /   '+suits[q.gear]:'裂 缝 闭 合   ·   回 归 校 园',x,H*.81,34,paper,900,'center',serif,12)
+  txt(phase==='rise'?(q.practice?'自由练习':'第 '+q.wave+' 波')+'   /   '+suits[q.gear]:'裂 缝 闭 合   ·   回 归 校 园',x,H*.81,34,paper,900,'center',serif,12)
   if(phase==='rise')portalBtn('enter','跳过',W-151,32,116,51)
  }else if(phase==='fight'||phase==='finish'){
+  if(q.lesson)return lessonHUD(q)
   let w=min(W*.378,428)
-  life(q.hero,26,26,w,q.hero.power?'#ffad5a':frost,q.hero.power?'力量模式':suits[q.gear]);life(q.beast,W-26-w,26,w,flare,rivals[q.beast.species||0]+' · '+q.wave+'波')
+  life(q.hero,26,26,w,q.hero.power?'#ffad5a':frost,q.hero.power?'力量模式':suits[q.gear]);life(q.beast,W-26-w,26,w,flare,rivals[q.beast.species||0]+(q.practice?'':' · '+q.wave+'波'))
   if(!demo&&phase==='fight'){
    arenaNotice(q)
    if(q.site===4)cityRadar(q)
@@ -182,4 +173,26 @@ function cityRadar(q){
   dot(who.x,who.z,1.41,who===b?flare:frost)
  }
  ctx.restore()
+}
+
+function lessonHUD(q){
+ const w=min(W-60,536),x=(W-w)/2,y=H-223,m=q.beast.move
+ const ratio=m&&!q.result?clamp(q.beast.age/m.contact):q.result?1:0
+ const edge=m?1-perfectTime/m.contact:1
+ const now=m&&!q.result&&ratio>=edge
+ portalBtn('lessonBack','←  练一招',25,28,154,60)
+ txt('成功 '+q.wins+' / '+q.tries,W-32,58,23,frost,790,'right')
+ box(x,y,w,198,24,midnight)
+ const label=q.result|| (now?'现在格挡！':'潮钳冲锋    /    等金条进入亮区')
+ txt(label,W/2,y+38,26,q.perfects?frost:'#ffda90',840,'center')
+ if(q.result){
+  txt((q.perfects?'白光震退潮钳':q.result==='按早了'?'再等一下，别提前按住':'在撞上前按下')+'   ·   即将再来一次',W/2,y+76,20,paper,740,'center')
+ }else{
+  const a=x+28,n=w-56
+  box(a,y+70,n,14,7,'#52607a')
+  if(m)box(a+n*edge,y+70,n*(1-edge),14,6,frost)
+  if(ratio)box(a,y+70,n*ratio,14,7,'#ffc450')
+  box(a+n*ratio-4,y+65,8,24,4,paper)
+ }
+ portalBtn('guard',hand?'格挡':'F   格挡',x+25,y+105,w-50,73,now||q.held,26)
 }

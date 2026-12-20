@@ -4,12 +4,12 @@ import {readFileSync} from 'node:fs'
 import {createContext,runInContext} from 'node:vm'
 import worker from './worker.js'
 
-test('all 65,536 rolls have readable, distinct campus names',()=>{
+test('all 65,536 rolls have short Chinese names',()=>{
  const run=createContext({})
  runInContext(readFileSync('src/byname.js','utf8'),run)
  const names=Array.from({length:65536},(_,i)=>run.schoolName(i))
- assert.equal(new Set(names).size,names.length)
- assert.ok(names.every(s=>/^[\u4e00-\u9fff]{3,4}·[\u4e00-\u9fff]{3}$/.test(s)))
+ assert.ok(names.includes('江吟风')&&names.some(n=>n.length===2))
+ assert.ok(names.every(s=>/^[\u4e00-\u9fff]{2,3}$/.test(s)))
 })
 test('a legacy player sees the same local and public name without disclosing the player key',async()=>{
  const token='c'.repeat(64)

@@ -12,7 +12,7 @@ function setup(native=true){
   hud:{addEventListener:listen,style:{},clientHeight:800},
   document:{addEventListener:listen,getElementById:()=>({pause(){},play:async()=>{}})},
   mobile:false,manual:false,addEventListener:listen,showUI:true,until:0,last:0,hover:'',campusMenu:false,
-  resetInput(){},paint(){},fishTone(){},note(){},checkpoint(){},hypot:Math.hypot,max:Math.max,
+  nearestKite:()=>"最近的纸鸢",resetInput(){},paint(){},fishTone(){},note(){},checkpoint(){},hypot:Math.hypot,max:Math.max,
   clamp:(v,l,h)=>Math.max(l,Math.min(v,h)),toggleCycle:()=>{app.state.ride=!app.state.ride},
   recent:null,volume:()=>.5,dayAction:()=>{app.state.page='play'},
   putLocal:(k,v)=>app[k]=v,localRead:k=>app[k]

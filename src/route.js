@@ -69,7 +69,7 @@ function stepBus(dt){
  if(state.aboard){const p=onRoad(line);state.x=p.x;state.y=p.y;state.z=1.85}
 }
 let goal=-1,field=null,trail=[],targetDist=0,wayClock=0,wayToken=0
-function stopRoute(){goal=-1;field=null;trail=[];wayToken++}
+function stopRoute(){sunsetRoute=false;goal=-1;field=null;trail=[];wayToken++}
 async function navigate(i){
  if(!state.z||state.air||state.aboard)jump(0)
  resetInput();state.page='play';stopRoute()
@@ -86,7 +86,7 @@ function trace(){
  let cell=idx(state.x,state.y),len=0
  trail=[[state.x,state.y]]
  const [,tx,ty]=spots[goal]
- if(hypot(tx-state.x,ty-state.y)<8){visit(goal);stopRoute();note('已到达目的地');return}
+ if(hypot(tx-state.x,ty-state.y)<8){const sun=sunsetRoute&&goal===8;visit(goal);stopRoute();if(sun)lakeEvening();else note('已到达目的地');return}
  while(len<15000){
   const d=field[cell]
   if(d===4)break

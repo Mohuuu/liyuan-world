@@ -38,31 +38,6 @@ function phoneKey(k,t,x,y,w,h,fill=uiGlass,icon=k,size=24){
  txt(t,x+w/2+(show?22:0),y+h/2,size,col,810,'center')
  hit(k,x,y,w,h)
 }
-function phoneHome(){
- const w=portrait?min(650,W-48):min(690,W*.54),x=portrait?(W-w)/2:W-w-35
- const y=portrait?H-579:110,g=12
- shade(0,0,W,H*.46,'#0c1e38b9','#0c1e3800')
- shade(0,H*.41,W,H*.59,'#00223300','#06192ef7')
- const left=portrait?35:48,top=portrait?min(H*.119,155):H*.35
- brand(left,32,.89)
- txt('深圳大学  ·  粤海校区',W-34,52,21,paper,700,'right',sans,4)
- txt('荔园世界',left-3,top+33,min(portrait?99:(W-w-114)*.226,108),paper,950,'left',serif,10)
- txt('你的江湖名  ·  '+heroName,left,top+115,portrait?28:min(26,(W-w-108)/17),paper,820,'left',sans,7)
- const wide=(w-g)/2,third=(w-g*2)/3
- phoneKey(recent?'resume':'wander',recent?'继续漫游':firstVisit()?'开始游戏':'漫步荔园',x,y,w*.59,94,lime,'flight',30)
- phoneKey('rift','进入裂缝',x+w*.59+g,y,w*.41-g,94,'#ffae73','rift',25)
- ;[['start','骑车','cycle'],['lake','钓鱼'],['school','赶早八'],['map','地图'],['class','上课'],['tour','预告']].forEach(([k,t,i],n)=>{
-  phoneKey(k,t,x+n%3*(third+g),y+106+floor(n/3)*87,third,75,uiGlass,i,24)
- })
- phoneKey('venture','驿站创业',x,y+280,wide,78,uiMint)
- phoneKey('awards','荣誉排行',x+wide+g,y+280,wide,78,uiGlass)
- phoneKey('pocket','存档与设置',x,y+370,wide,76,uiGlass,'pocket',22)
- phoneKey(recent?'wander':'sourceMap',recent?'重新漫步':'GitHub ↗',x+wide+g,y+370,wide,76,uiGlass,recent?'home':'',22)
- phoneKey('intro','序章',x,H-119,137,61,uiGlass,'tour',21)
- phoneKey('swans','喂天鹅',x+148,H-119,153,61,uiGlass,'swans',21)
- if(recent){txt('游戏源码   GitHub ↗',W-35,H-83,19,uiMint,800,'right',sans,4);hit('sourceMap',W-265,H-112,238,56)}
- credits()
-}
 function menuSheet(){
  const s=state,items=delivery?[
   ['view',s.first?'第三人称':'第一人称'],['cycle',s.ride?'还车':'骑车'],
@@ -77,7 +52,7 @@ function menuSheet(){
  buttons=[];box(0,0,W,H,0,'#04152594')
  box(x,y,w,h,32,'#0b293afc')
  txt(menuWelcome?'新生指引完成！':delivery?'配送菜单':'校园菜单',x+28,y+46,32,paper,870,'left',serif)
- txt(menuWelcome?'去裂缝救小禾，或在校园里找五只纸鸢。':heroName+'    ·    纸鸢  '+featherCount()+' / 5',x+29,y+87,19,uiMint,630)
+ txt(menuWelcome?nearestKite():heroName+'    ·    纸鸢  '+featherCount()+' / 5',x+29,y+87,19,uiMint,630)
  phoneIcon('close',x+w-58,y+55,uiMint,32);hit('mobileMenu',x+w-104,y+10,88,88)
  items.forEach(([k,t,icon],i)=>phoneKey(k,t,x+24+i%2*(a+16),y+116+floor(i/2)*89,a,76,i<2?uiMint:'#214557',icon))
 }
@@ -108,6 +83,7 @@ function phonePlay(){
   txt(mode+'   ·   '+clockText(day.hour)+'   '+weatherText(),44,96,18,uiMint,750)
   hit('sky',24,26,293,99)
   phoneKey('mobileMenu','菜单',25,137,155,73,uiGlass,'menu')
+  if(!guide)phoneKey('hideUI','取景',194,137,123,73,uiGlass,'',22)
   txt('地图',W-r-27,2*r+47,21,paper,820,'center',sans,6);hit('map',W-r-100,2*r+30,146,44)
   if(!guide&&goal>=0&&trail.length){
    const a=trail[min(4,trail.length-1)],x=portrait?W/2-175:W/2-155,y=portrait?246:34

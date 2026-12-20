@@ -47,18 +47,19 @@ const echoes=(()=>{
   else mirrorView([x-3.9+6*v,5.35+1.7*v,z+(portrait?18:16.4)-2*v],[x,4.99,z],portrait?56:47)
  }
  function titles(city=false,fresh=false){
+  const ride=fresh&&sunsetPromo
   if(city||fresh){i=floor(state.time/2.5);v=state.time/2.5-i}
   let t=state.time,p=portrait,x=.052*W,mid=W/2
   shade(0,0,W,H*.25,'#061c30a0','#00103000')
   shade(0,H*.53,W,H*.47,'#080d2000','#050e22f5')
   if(i<10){
-   const [tag,title,sub]=fresh?freshFilm.labels[i]:city?cityFilm.labels[i]:cards[i],c=i>=3&&i<9?'#ffcc91':'#d9ff98'
-   if(fresh&&i===0)admission(v,true)
-   if(fresh&&i===5){
+   const [tag,title,sub]=ride?sunsetFilm.labels[i]:fresh?freshFilm.labels[i]:city?cityFilm.labels[i]:cards[i],c=i>=3&&i<9?'#ffcc91':'#d9ff98'
+   if(fresh&&!ride&&i===0)admission(v,true)
+   if(fresh&&!ride&&i===5){
     const flash=clamp(max(1-v*9,v>.319?1-(v-.319)*8:0))
     if(flash)box(0,0,W,H,0,'rgba(255,251,242,'+flash+')')
    }
-   brand(x,46,.89);txt(fresh?'荔园世界   /   1.4':city?'荔园世界   /   1.3':'荔园世界   /   1.2',W-x,67,22,paper,790,'right',sans,7)
+   brand(x,46,.89);txt(ride?'荔园世界   /   1.5':fresh?'荔园世界   /   1.4':city?'荔园世界   /   1.3':'荔园世界   /   1.2',W-x,67,22,paper,790,'right',sans,7)
    if(city&&i>=4&&i<=7){
     const hp=cityFilm.life(),cap=i===5?150:185,yy=p&&!manual?202:112,cured=hp>72
     box(x,yy,266,71,14,'#071529e6')
@@ -67,6 +68,7 @@ const echoes=(()=>{
     box(x+16,yy+46,234,9,4,'#ffffff42')
     box(x+16,yy+46,234*hp/cap,9,4,cured?lime:'#ffb271')
    }
+   if(ride)sunsetFilm.overlay(i,v)
    const y=H*(p?.784:.818)+10*(1-ease(v*6))
    ctx.save();ctx.globalAlpha=.43+.57*ease(v*8)
    box(x,y-124,6,23,3,c);txt(tag,x+19,y-112,22,c,810,'left',sans,7)
@@ -77,9 +79,9 @@ const echoes=(()=>{
    shade(0,0,W,H,'#07214556','#0a1a35ac')
    const a=ease((t-25)*2.5),y=H*(p?.316:.29)
    ctx.save();ctx.globalAlpha=a;ctx.translate(mid,18*(1-a))
-   txt('L I Y U A N    W O R L D     /     V '+(fresh?'1.4':city?'1.3':'1.2'),0,y-96,22,'#fff4bf',800,'center',sans,6)
+   txt('L I Y U A N    W O R L D     /     V '+(ride?'1.5':fresh?'1.4':city?'1.3':'1.2'),0,y-96,22,'#fff4bf',800,'center',sans,6)
    txt('荔园世界',0,y,p?121:132,paper,900,'center',serif,11)
-   txt(fresh?'入   学   风   云':city?'镜   城   交   锋':'湖   畔   回   响',0,y+104,41,'#ffe59f',830,'center',serif,8)
+   txt(ride?'落   日   骑   行':fresh?'入   学   风   云':city?'镜   城   交   锋':'湖   畔   回   响',0,y+104,41,'#ffe59f',830,'center',serif,8)
    if(manual&&window.promoQR){
     const size=p?242:193,h=y+(p?188:156)
     box(-size/2-6,h-6,size+12,size+12,12,'#fff');ctx.imageSmoothingEnabled=false
@@ -88,7 +90,7 @@ const echoes=(()=>{
     txt('liyuan-world.pages.dev',0,h+size+94,22,'#dbfbc0',760,'center',sans,5)
    }
    ctx.restore()
-   if(!manual&&a>.84&&fresh)portalBtn('watchFresh','观看序章',mid-138,y+206,276,77,true,26)
+   if(!manual&&a>.84&&fresh)portalBtn(ride?'watchSun':'watchFresh',ride?'骑去看日落':'观看序章',mid-138,y+206,276,77,true,26)
    else if(!manual&&a>.84&&city)portalBtn('watchCity','前往镜城',mid-138,y+206,276,77,true,26)
    else if(!manual&&a>.84){
     portalBtn('watchBirds','去喂天鹅',mid-231,y+201,219,75,true,25)
@@ -97,7 +99,7 @@ const echoes=(()=>{
   }
   credits()
   if(!manual){
-   portalBtn(fresh?'city':city?'echoes':'previous',fresh?'1.3 预告':city?'1.2 预告':'1.1 预告',W-472,114,148,61)
+   portalBtn(ride?'fresh':fresh?'city':city?'echoes':'previous',ride?'1.4 预告':fresh?'1.3 预告':city?'1.2 预告':'1.1 预告',W-472,114,148,61)
    portalBtn('sound',music.muted?'开声音':'静音',W-312,114,112,61)
    portalBtn('home','退出预告',W-188,114,150,61)
   }

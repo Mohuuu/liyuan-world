@@ -35,7 +35,12 @@ async function unpack(){
   sh.fragmentShader='varying vec2 loc;uniform float uT,night,golden;\n'+sh.fragmentShader.replace('#include <color_fragment>',`
    vec2 q=loc;float t=uT;float a=sin(q.x*1.2+q.y*4.6+t*1.5+sin(.6*q.x+.3*t))+sin(q.y*8.2-t*1.7+sin(q.x*1.81))+.62*cos(q.x*3.7+q.y*5.5-t*2.);
    float glint=smoothstep(2.1,2.6,a);
-   diffuseColor.rgb=mix(vec3(.014,.27,.31),vec3(.055,.46,.55),.5+.4*sin(q.x*.12+q.y*.08)+.1*a)+vec3(.37)*glint;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.23,.11)+vec3(.9,.62,.21)*glint,golden*.69);diffuseColor.rgb+=night*glint*vec3(.55,.73,1.);
+   diffuseColor.rgb=mix(vec3(.014,.27,.31),vec3(.055,.46,.55),.5+.4*sin(q.x*.12+q.y*.08)+.1*a)+vec3(.37)*glint;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.23,.11)+vec3(.9,.62,.21)*glint,golden*.69);vec2 lake=q-vec2(-523.43,26.56);
+   float dusk=golden*(1.-smoothstep(48.,115.,length(lake)));
+   float crossSun=abs(dot(lake,vec2(.296,-.955))+.31*a);
+   float shine=1.-smoothstep(0.,1.25+.065*length(lake),crossSun);
+   diffuseColor.rgb+=dusk*shine*vec3(1.,.58,.17)*(.14+.37*smoothstep(.6,1.8,a)+1.65*glint);
+   diffuseColor.rgb+=night*glint*vec3(.55,.73,1.);
   `)
  }
  const rgb=header.pal.map(p=>p.map(v=>round(255*T.ColorManagement.toWorkingColorSpace(new T.Color(v/255,v/255,v/255),T.SRGBColorSpace).r)))

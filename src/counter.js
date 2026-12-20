@@ -55,7 +55,20 @@ function counter(b=biz,s=shop(),demo=false){
  tabs.forEach((k,i)=>key(k,['接单','店面','派单','账本','荣誉'][i],i*(n+8)/5,92,(n-32)/5,+(k===b.tab||k==='journal'&&b.tab==='log'||k==='awards'&&awards),21))
  const r=forecast(s),cap=s.level,site=branches[s.sites],next=s.level?'扩至 '+(cap+1)+' 级':'收购驿站'
  const label=rankIndex(s)
- if(b.tab==='work'){
+ const opening=!cap&&!demo,need=max(0,prices[0]-logbook.coins)
+ const progress='首单 '+(s.orders?'✓':'0/1')+'｜卸货 '+min(1,s.loads)+'/1 车｜开店 '+logbook.coins+'/'+prices[0]+' 币'
+ if(opening&&b.tab==='work'){
+  const step=!s.orders?'short':!s.loads?'load':need?'short':'buy',o=offer(0),f=offer(1)
+  line('见习店员   /   开一家自己的驿站',183,21,lime)
+  line(progress,239,22,creamPaper)
+  const tip=!s.orders?'取餐后跟着导航，把餐交给同学。':!s.loads?'把 9 件快递放上对应货架，全部正确再奖 24 币。':need?'还差 '+need+' 币，再跑一单或卸一车。':'条件已达成！收购后每天按处理件数结算。'
+  line(tip,287,20,dimMint)
+  key(step,step==='load'?'去卸货    /    最高 96 币':step==='buy'?'收购驿站    /    '+prices[0]+' 币':(s.orders?'再接一单':'接首单')+'    /    '+spots[o.dest][0]+'   +'+o.pay+' 币',0,327,n,1,24,74)
+  line('其他工作',446,20,dimMint)
+  const choices=[['short',spots[o.dest][0]+'   +'+o.pay+' 币'],['far',spots[f.dest][0]+'   +'+f.pay+' 币'],['load','卸货入库']].filter(([k])=>k!==step)
+  const a=(n+9)/choices.length
+  choices.forEach(([k,title],i)=>key(k,title,i*a,475,a-9,0,choices.length>2?16:20,62))
+ }else if(b.tab==='work'){
   line(ranks[label]+'    /    外卖 '+s.orders+' 单  ·  卸货 '+s.loads+' 车',183,21,lime)
   line('从驿站取餐，按导航送到同学手中。',225,21)
   for(let i=0;i<2;i++){
@@ -119,11 +132,11 @@ function counter(b=biz,s=shop(),demo=false){
  }else if(b.tab==='board')boardUI(line,key,duo)
  if(!awards){
   box(l,y+577,n,2,0,'#41726c')
-  line(cap?'D'+r.day+'  '+r.title+'   预计净收 '+r.net+' 币':'营业后将自动结算',610,19,dimMint)
+  line(cap?'D'+r.day+'  '+r.title+'   预计净收 '+r.net+' 币':opening?(b.tab==='work'?'开店后每天自动结算':progress):'营业后将自动结算',610,19,dimMint)
   if(cap){
    key('rush',b.fast?'恢复常速':'加速 ×60',n-147,592,147,b.fast?2:0,20,47)
    box(l,y+634,n-168,6,3,'#31595b');box(l,y+634,(n-168)*s.elapsed/720,6,3,lime)
-  }else key('manage','去收购',n-147,592,147,1,20,47)
+  }else if(!opening||b.tab==='work')key('manage','查看店面',n-147,592,147,1,20,47)
  }
  if(!demo&&bizNote&&elapsed<bizUntil){
   box(l,y+155,n,55,15,'#ffe2a5');line(bizNote,182,19,ink,l+n/2,'center')

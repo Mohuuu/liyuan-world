@@ -187,3 +187,15 @@ test('rescue is tied to the first ranked victory, never to a replay or defeat',(
  run("const next=encounter('fight',4);next.win=true;saveHonor(next)")
  assert.ok(run('!next.rescue'))
 })
+test('single-charge practice repeats with timing feedback and no score at every gate',()=>{
+ for(let site=0;site<5;site++){
+  const run=game()
+  run(`duel=encounter('gate',1,false,${site});realmAction('train');realmAction('parryLesson')`)
+  for(const [t,expected] of [[1,'按早了'],[1.94,'完美格挡成功'],[2.15,'按晚了']]){
+   run(`while(duel.t<${t})realmStep(.01);realmAction('guard');while(duel.t<2.25)realmStep(.01)`)
+   assert.equal(run('duel.result'),expected)
+   run('while(duel.result)realmStep(.01)')
+  }
+  assert.equal(run('duel.tries===3&&duel.wins===1&&honors.count===0'),true)
+ }
+})

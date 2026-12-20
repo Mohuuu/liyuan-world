@@ -24,7 +24,7 @@ function visit(i){
  try{playerStore.setItem('lyw2',JSON.stringify([...stamps]))}catch{}
  note(stamps.size===spots.length?'全图点亮  ·  荔园漫游家':'已打卡  ·  '+spots[i][0]+'   '+stamps.size+' / '+spots.length)
 }
-function resetInput(){cruise=false;pressed={};touch={};joy={x:0,y:0};buttons=[];until=0;showUI=true}
+function resetInput(){lakeFrame=false;cruise=false;pressed={};touch={};joy={x:0,y:0};buttons=[];until=0;showUI=true}
 function jump(i){
  stopRoute()
  const [title,x,y,a,b,z]=spots[i]
@@ -59,7 +59,7 @@ function flight(){
  }
 }
 Object.assign(state,{ride:false,aboard:false,hop:0,vy:0,spin:0,heading:0,lean:0,speed:0,first:false})
-let mapMode='navigate'
+let sunsetRoute=false
 function openStops(){before=state.page;resetInput();state.page='stops'}
 function toggleCycle(){
  const s=state
@@ -95,6 +95,7 @@ function walk(dt){
  if(s.aboard)return
  const key=(a,b)=>Number(!!(pressed[a]||pressed[b]))
  let dx=clamp(joy.x+key('KeyD','ArrowRight')-key('KeyA','ArrowLeft'),-1,1),dy=clamp(-joy.y+key('KeyW','ArrowUp')-key('KeyS','ArrowDown'),-1,1)
+ if(lakeFrame&&(cruise||hypot(dx,dy)>.08||!s.ride||s.first||s.air))lakeFrame=false
  if(dy<-.1)cruise=false
  if(cruise)dy=1
  let fast=pressed.ShiftLeft||pressed.ShiftRight||s.sprint
@@ -164,6 +165,7 @@ function camera(){
   coach.root.visible=false;studentModel.root.visible=false;schoolCamera(study,elapsed);return
  }
  let s=state
+ if(s.page==='play'&&lakeFrame){sunsetView(elapsed,s.yaw-lakeYaw,s.tilt+.12);return}
  if(s.page==='swans'){swanScene(feeding.time,feeding);return}
  if(s.page==='fish'){
   coach.root.visible=false;lakeScene(fishing,elapsed);return
@@ -171,7 +173,7 @@ function camera(){
  coach.root.visible=true;coach.rider.visible=s.aboard&&!s.first;busPose(line)
  if(s.page==='home'||s.page==='map'&&!s.z||s.page==='stops'&&!s.z){splash(elapsed);return}
  if(s.page==='intro'){storyShot(s.time);return}
- if(s.page==='tour'){if(music===freshTrack)freshFilm.cameraAt(s.time);else if(music===cityTrack)cityFilm.cameraAt(s.time);else if(music===echoesTrack)echoes.cameraAt(s.time);else if(music===featureTrack)feature.cameraAt(s.time);else shot(s.time);return}
+ if(s.page==='tour'){if(music===freshTrack)(sunsetPromo?sunsetFilm:freshFilm).cameraAt(s.time);else if(music===cityTrack)cityFilm.cameraAt(s.time);else if(music===echoesTrack)echoes.cameraAt(s.time);else if(music===featureTrack)feature.cameraAt(s.time);else shot(s.time);return}
  if(hypot(s.x-angler.x,s.y-angler.y)<110){
   lakeRig.root.visible=true;lakeRig.rig.visible=false;swim(elapsed);swanScene(elapsed)
  }

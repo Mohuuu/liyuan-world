@@ -70,24 +70,15 @@ function mapPage(){
   box(tx,ty,tw,step-6,11,active?lime:'#f0fff217')
   txt(num(i+1),tx+14,ty+step/2-3,17,active?ink:lime,800)
   txt(i===8?(activeArena()===2?'文山湖 · 天鹅':'文山湖 · 钓鱼 / 天鹅'):i===11?'设计楼 · 上课':name,tx+54,ty+step/2-3,min(21,step*.53),active?ink:paper,700)
-  const id=[6,5,4,7,10].indexOf(i)
-  if(id>=0&&!(logbook.feathers&1<<id)){
-   const u=tx+tw-(i===arenas[activeArena()].spot?111:56)
-   txt('鸢',u,ty+step/2-3,17,active?ink:'#ffca72',820,'center')
-  }
   if(i===arenas[activeArena()].spot){box(tx+tw-82,ty+step/2-16,52,26,9,'#8451db');txt('裂缝',tx+tw-56,ty+step/2-3,15,paper,770,'center')}
   txt(stamps.has(i)?'✓':'↗',tx+tw-23,ty+step/2-3,22,active?ink:stamps.has(i)?lime:paper,800,'center')
   hit('to'+i,tx,ty,tw,step-6)
  }
  if(state.z&&before!=='home')marker(x+(state.x+1050)*q,y+(1050-state.y)*q,state.aboard?bearing(line):state.yaw,13)
  let cy=portrait?my+323:y+n-56
- if(before==='home'||state.aboard||state.air)txt('点选地点，直接抵达',mx,cy+19,18,lime)
- else{
-  let w=portrait?(min(W-42,760)-14)/2:147
-  btn('routeMode','路线导航',mx,cy,w,46,mapMode==='navigate')
-  btn('jumpMode','直接抵达',mx+w+10,cy,w,46,mapMode==='direct')
- }
+ txt('点选地点，查看前往方式',mx,cy+19,18,lime)
  txt('简化场景  ·  地图数据 © OpenStreetMap contributors',portrait?mx:x,y+n+(portrait?419:30),15,paper,400)
+ if(destination>=0)placeCard(destination)
 }
 function drawLines(x,y,u,big){
  const put=(p)=>[x+u*p.x,y-u*p.y]
@@ -158,6 +149,7 @@ function stationsUI(){
 function paint(){
  ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,W,H);buttons=[]
  if(pocket){panel();return}
+ if(state.page==='play'&&!showUI){if(!campusMenu)return;showUI=true}
  if(state.page==='shop')counter()
  if(state.page==='swans')swanHUD()
  if(state.page==='fish')fishUI(fishing,logbook)

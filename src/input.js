@@ -2,7 +2,7 @@ const classicTrack=document.getElementById('music'),featureTrack=document.getEle
 const echoesTrack=document.getElementById('echoes')
 const cityTrack=document.getElementById('cityTrack')
 const freshTrack=document.getElementById('freshTrack')
-let music=freshTrack
+let music=freshTrack,sunsetPromo=true
 function frame(){
  if(state.page!=='play'||pocket){campusMenu=false;releaseLook()}
  if(state.page!=='play'||delivery)guide=null
@@ -67,7 +67,13 @@ function loop(t){
  frame();requestAnimationFrame(loop)
 }
 function action(k){
+ if(k==='hideUI'){showUI=false;buttons=[];return}
  const was=canExplore()
+ if(state.page==='home'){
+  campusShelf=k==='browse'
+  if(k==='browse'||k==='shelfClose'){buttons=[];return}
+ }
+ if(k==='sunRide'){destination=-1;routeFromHere(8,true,true);grabLook();return}
  if(k==='mobileMenu'){setMenu(!campusMenu);return}
  if(campusMenu){campusMenu=false;menuWelcome=false;last=0;buttons=[]}
  if(k==='skipGuide')finishGuide()
@@ -108,19 +114,28 @@ function doAction(k){
  if(k==='stations'){openStops();return}
  if(k.startsWith('stop'))return stationJump(Number(k.slice(4)))
  if(k==='cancel'){stopRoute();return}
- if(k==='routeMode'||k==='jumpMode'){mapMode=k==='routeMode'?'navigate':'direct';return}
- if(/^to\d+$/.test(k))return before==='play'&&!state.air&&!state.aboard&&mapMode==='navigate'?navigate(Number(k.slice(2))):jump(Number(k.slice(2)))
+ if(/^to\d+$/.test(k)){destination=Number(k.slice(2));buttons=[];return}
+ if(k==='placeBack'){destination=-1;buttons=[];return}
+ if(['warp','walkThere','rideThere'].includes(k)&&destination>=0){
+  const i=destination;destination=-1
+  if(k==='warp')jump(i)
+  else routeFromHere(i,k==='rideThere')
+  return
+ }
  if(k==='fast'){state.sprint=!state.sprint;return}
  if(k==='flight'){cruise=false;flight();return}
  resetInput()
  if(k==='home'){stopRoute();state.ride=state.aboard=state.air=state.first=false;state.page='home';state.z=0;music.pause()}
- if(k==='map'){mapMode='navigate';before=state.page;state.page='map'}
- if(k==='back')state.page=before
+ if(k==='map'){destination=-1;before=state.page;state.page='map'}
+ if(k==='back'){destination=-1;state.page=before}
  if(k==='watchPlay'&&state.page==='tour'){
   music.pause();state.page='home';action(recent?'resume':'wander');return
  }
  if((k==='watchBirds'||k==='watchRift')&&state.page==='tour'){
   music.pause();state.page='home';action(k==='watchBirds'?'swans':'rift');return
+ }
+ if(k==='watchSun'&&state.page==='tour'){
+  music.pause();state.page='home';action('sunRide');return
  }
  if(k==='watchFresh'&&state.page==='tour'){
   music.pause();state.page='home';startStory(firstVisit());return
@@ -128,7 +143,8 @@ function doAction(k){
  if(k==='watchCity'&&state.page==='tour'){
   music.pause();state.page='home';action('rift');arenaChoice(4);return
  }
- if(k==='city'||k==='tour'||k==='classic'||k==='previous'||k==='echoes'){
+ if(k==='fresh'||k==='city'||k==='tour'||k==='classic'||k==='previous'||k==='echoes'){
+  sunsetPromo=k==='tour'
   const start=state.page!=='tour'
   const mute=start?!prefs.sound:music.muted,level=start?volume():music.volume
   music.pause();music=k==='classic'?classicTrack:k==='previous'?featureTrack:k==='echoes'?echoesTrack:k==='city'?cityTrack:freshTrack
@@ -144,6 +160,7 @@ function pos(e){
 }
 hud.addEventListener('pointerdown',e=>{
  e.preventDefault()
+ if(!showUI&&state.page==='play'&&!pocket&&!campusMenu){showUI=true;return}
  mouseMode=e.pointerType==='mouse'
  if(!mouseMode&&softLook)freeLook(false)
  if(looking()){
@@ -198,6 +215,12 @@ addEventListener('keydown',e=>{
  if(e.code==='Tab'&&state.page==='play')e.preventDefault()
  if(e.repeat)return
  const k=e.code,p=state.page
+ if(p==='home'&&campusShelf&&['Escape','Enter'].includes(k)){action(k==='Escape'?'shelfClose':'map');return}
+ if(p==='map'&&destination>=0){
+  if(k==='Escape')action('placeBack')
+  if(k==='Enter')action(departure().ride?'rideThere':'walkThere')
+  return
+ }
  if(p==='intro'){
   if(['Escape','Space','Enter','KeyX'].includes(k)){e.preventDefault();action('skipIntro')}
   return
@@ -225,7 +248,7 @@ addEventListener('keydown',e=>{
   e.preventDefault()
   if(duel.phase==='gate'&&/^Digit[12345]$/.test(k))action('arena'+(Number(k[5])-1))
   else if(k==='Escape')action('return')
-  else if(k==='Enter')realmAction('enter')
+  else if(k==='Enter')realmAction(duel.phase==='gate'&&!duel.mode?'ranked':'enter')
   else if(k==='KeyF'){pressed.KeyF=true;realmAction('guard')}
   else if(k==='KeyE')realmAction('throw')
   else if(k==='KeyR')realmAction('power')

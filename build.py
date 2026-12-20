@@ -8,7 +8,7 @@ src, out = root/'src', root/'dist'
 out.mkdir(exist_ok=True)
 modules = """mode scene fields loop models route game resize ui fishing lake swans album
 school hall desk giants synth gear impact arenas city rift riftui weather campus fair tour pocket station
-depot counter byname medals mobile controls story feature echoes cityfilm input""".split()
+depot counter byname medals mobile controls arrival story feature echoes cityfilm input""".split()
 values = {
     'THREE': '/*'+(root/'lib/LICENSE').read_text()+'*/\n'+(root/'lib/three.min.js').read_text(),
     'PLAN': base64.b64encode((src/'plan.webp').read_bytes()).decode(),

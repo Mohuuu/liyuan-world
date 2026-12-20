@@ -65,7 +65,7 @@ function beginGuide(){
 }
 function finishGuide(done=false){
  guide=null;putLocal('liyuan-guide-11',true)
- if(!done)note('已跳过教程，可从菜单重新学习')
+ if(!done)note(nearestKite())
 }
 function guideTick(){
  if(!guide||!canExplore())return
@@ -117,6 +117,7 @@ function deskPlay(){
  minimap(W-115,119,78)
  if(delivery)buttons=buttons.filter(b=>b.key!=='map')
  phoneKey('mobileMenu','Tab  菜单',29,129,164,53,uiGlass,'menu',19)
+ if(!delivery&&!guide)phoneKey('hideUI','H  取景',204,129,110,53,uiGlass,'',19)
  if(looking()){dot(W/2,H/2,4,'#07273388');dot(W/2,H/2,2.3,paper)}
  const tips=[]
  if(delivery)tips.push('R  交餐','Tab  配送菜单')
