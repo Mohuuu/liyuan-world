@@ -48,13 +48,16 @@ function snapshot(){
  const s=state.page==='rift'?suspended:state
  let player={}
  for(const k of playerKeys)player[k]=s[k]
- return {schema:'lyw-10',date:Date.now(),player,sky:{...day},bus:{line,station,halt,exitAt},goal,sunset:sunsetRoute&&goal===8,...currentStats()}
+ return {schema:'lyw-10',date:Date.now(),player,sky:{...day},bus:{line,station,halt,exitAt},goal:planning>=0?planning:goal,sunset:sunsetRoute&&(goal===8||planning===8),...currentStats()}
 }
 function checkpoint(){
  if(!window.ready)return
  const p=state.page
  let data
- if(['play','sky','fish','swans','rift','shop'].includes(p)||(['map','stops'].includes(p)&&state.z))data=snapshot()
+ if(p==='rift'&&suspended?.page==='home'){
+  if(!recent)return
+  data={...recent,...currentStats()}
+ }else if(['play','sky','fish','swans','rift','shop'].includes(p)||(['map','stops'].includes(p)&&state.z))data=snapshot()
  else if(p==='school'){
   if(recent)data={...recent,...currentStats()}
   else{
@@ -121,7 +124,7 @@ function pocketAction(k){
  if(pocket)buttons=[]
  if(k==='pocket'){openPanel();return}
  if(k==='resume'){if(recent)restore(recent,false);return}
- if(k==='cruise'){cruise=!cruise;return}
+ if(k==='cruise'){toggleCruise();return}
  if(k==='dismiss'){closePanel();return}
  if(['save','options'].includes(k)){pocket=k;pending=null;pocketMsg='';return}
  if(k==='commit'){

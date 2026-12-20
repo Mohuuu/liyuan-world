@@ -23,7 +23,8 @@ function lights(){
  scene.add(sky);sky.name='sky'
 }
 async function unpack(){
- const bytes=await (await fetch('campus.bin')).arrayBuffer()
+ const bytes=await splashLoad.campus
+ splashLoad.update(79,'正在搭建教学楼')
  const buf=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
  const h=new Uint32Array(buf,0,1)[0],header=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,h)))
  let off=4+h

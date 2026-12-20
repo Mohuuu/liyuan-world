@@ -94,7 +94,19 @@ function initDepot(){
   batchRoom(unit);drivers.push(g)
  }
  batchRoom(fixed)
- yard={root,bins,cargo,loads,drivers,upgrades}
+ const tiers=[]
+ for(let i=0;i<4;i++){
+  const tier=group(root,0,0,0)
+  badge(tier,'★'.repeat(i+1),'#12465a','#ffdd74',2.86,1.27,5.35,2.66,.62)
+  for(let j=0;j<i;j++){
+   const x=8.54+j*1.09
+   cub(tier,0x14716f,x,1.25,1.22,1.08,1.06,2.44)
+   for(let k=0;k<4;k++)cub(tier,k===2?amber:cream,x,.69,.34+.58*k,.96,.14,.52)
+   cub(tier,amber,x,1.11,2.51,1.09,1.59,.18)
+  }
+  tiers.push(tier)
+ }
+ yard={root,bins,cargo,loads,drivers,upgrades,tiers}
  mealBag=group(studentModel.root,0,-.45,1.09);cub(mealBag,amber,0,0,0,.52,.32,.52);cub(mealBag,cream,0,0,.183,.53,.33,.05)
  badge(mealBag,'外 卖','#ff9837','#162f44',0,-.166,0,.37,.186)
  magicFish=group(scene);magicFish.visible=false
@@ -104,6 +116,7 @@ function initDepot(){
 }
 function showYard(s,j,t,mode='panel'){
  const a=yard;a.root.visible=true
+ a.tiers.forEach((obj,i)=>obj.visible=i===s.level-1)
  a.upgrades.forEach((m,i)=>m.visible=s.level>i)
  a.bins.forEach((row,i)=>row.forEach((m,k)=>m.visible=j?k<j.placed[i]:k<i+1))
  a.cargo.forEach((m,i)=>m.visible=!j||i>=j.i+1)

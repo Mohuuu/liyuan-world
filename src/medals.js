@@ -38,7 +38,7 @@ function downloadMedal(){
  }
  for(let i=0;i<48;i++)disc(727+17*i,546+sin(i*2.73)*17,45+i%4*6,i%2?'#235757':'#0f4146')
  c.fillStyle='#0a3037';c.fillRect(0,566,1440,334)
- label('荔园世界    /    LIYUAN  WORLD      1.5',75,103,34,'#bceecf')
+ label('荔园世界    /    LIYUAN  WORLD      1.6',75,103,34,'#bceecf')
  label(won===3?'荔园传奇':'我的荔园',70,295,118,'#ffe597',serif)
  label('三冠荣誉    '+won+' / 3     ·     '+ranks[rankIndex(shop())],80,388,38)
  label(heroName,80,520,37,'#ffdc84',serif)

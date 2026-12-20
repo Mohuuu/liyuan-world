@@ -53,7 +53,8 @@ function menuSheet(){
  box(x,y,w,h,32,'#0b293afc')
  txt(menuWelcome?'新生指引完成！':delivery?'配送菜单':'校园菜单',x+28,y+46,32,paper,870,'left',serif)
  txt(menuWelcome?nearestKite():heroName+'    ·    纸鸢  '+featherCount()+' / 5',x+29,y+87,19,uiMint,630)
- phoneIcon('close',x+w-58,y+55,uiMint,32);hit('mobileMenu',x+w-104,y+10,88,88)
+ if(menuWelcome&&kiteStop().index>=0)phoneKey('kiteCard','看地图',x+w-126,y+65,107,43,lime,'',17)
+ phoneIcon('close',x+w-58,y+55,uiMint,32);hit('mobileMenu',x+w-104,y+10,88,menuWelcome?53:88)
  items.forEach(([k,t,icon],i)=>phoneKey(k,t,x+24+i%2*(a+16),y+116+floor(i/2)*89,a,76,i<2?uiMint:'#214557',icon))
 }
 function phonePad(){
@@ -94,7 +95,7 @@ function phonePlay(){
  }
  if(!s.aboard){
   phonePad()
-  phoneKey('cruise',cruise?'停止前进':'自动前进',W/2-70,H-112,140,68,cruise?lime:uiGlass,'',22)
+  phoneKey('cruise',cruise?'停止前进':planning>=0?'规划中':goal>=0?'沿线走':'直行',W/2-70,H-112,140,68,cruise?lime:uiGlass,'',22)
   actionDisc('fast',s.sprint?'常速':'加速',W-93,H-112,s.sprint)
   if(s.air){
    phoneKey('up','升高',W-165,H-363,144,78)
@@ -141,6 +142,7 @@ function phonePlay(){
   const text=elapsed<chimeAt+.62?'叮 铃 ♪':msg
   const w=clamp(text.length*21+55,212,540)
   box((W-w)/2,y-26,w,52,24,uiGlass);txt(text,W/2,y,20,lime,710,'center')
+  if(text.startsWith('最近的纸鸢'))hit('kiteCard',(W-w)/2,y-26,w,52)
  }
  txt('© OpenStreetMap contributors',W-20,H-17,15,paper,500,'right',sans,4)
 

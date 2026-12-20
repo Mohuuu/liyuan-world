@@ -199,3 +199,14 @@ test('single-charge practice repeats with timing feedback and no score at every 
   assert.equal(run('duel.tries===3&&duel.wins===1&&honors.count===0'),true)
  }
 })
+test('starter and dream drills require a dodge and a counter without changing ranked honors',()=>{
+ for(const [lesson,key] of [['basicLesson','jab'],['waveLesson','pulse']]){
+  const run=game()
+  run("duel=encounter('gate',1,false,4);realmAction('train');realmAction('"+lesson+"');for(let i=0;i<125;i++)realmStep(.01);realmAction('dash');for(let i=0;i<84;i++)realmStep(.01)")
+  assert.equal(run('duel.dodges'),1)
+  assert.equal(run('duel.wins'),0)
+  run("realmAction('"+key+"');for(let i=0;i<117;i++)realmStep(.01)")
+  assert.equal(run('duel.wins'),1)
+  assert.equal(run('honors.count'),0)
+ }
+})

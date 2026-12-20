@@ -150,13 +150,13 @@ function encounter(phase='gate',wave=1,practice=false,site=0){
 }
 function openRift(){
  const near=state.page==='home'?-1:nearbyArena(),site=near<0?activeArena():near
- if(state.page==='home')jump(arenas[site].spot)
- suspended={...state,show:showUI,msg,until}
+ suspended={...state,show:showUI,msg,until,framed:lakeFrame}
  state.page='rift';resetInput();duel=encounter('gate',honors.best+1,false,site)
 }
 function backToCampus(){
- const {show,msg:old,until:expiry,...s}=suspended
- resetInput();Object.assign(state,s);showUI=show;msg=old;until=expiry
+ const {show,msg:old,until:expiry,framed,...s}=suspended
+ checkpoint()
+ resetInput();Object.assign(state,s);lakeFrame=framed;showUI=show;msg=old;until=expiry
  suspended=null;duel=null;realm.pitRef=null;realm.root.visible=false;realmPower=0
  realmLight(0);ren.shadowMap.needsUpdate=true
 }
@@ -166,7 +166,21 @@ function realmAction(k){
  if(k==='withdraw'&&q.phase==='end'){changePhase(q,'close');fishTone([784,659,523]);return}
  if(k==='return'){backToCampus();return}
  if(q.lesson){
-  if(k==='lessonBack'){resetInput();duel=encounter('gate',honors.best+1,false,q.site);duel.mode='train'}
+  if(k==='lessonBack'||k==='toRanked'){
+   resetInput();duel=encounter('gate',honors.best+1,false,q.site)
+   duel.mode=k==='toRanked'?'ranked':'train'
+   return
+  }
+  if(q.lesson!=='parry'){
+   if(q.result)return
+   if(q.counterAt){
+    if(k==='jab'&&!q.gear)q.queued=1.8
+    if(k==='pulse'&&q.gear)castPulse(q,true)
+   }else if(k==='dash'&&q.beast.move&&!q.cool){
+    dashHero(q,-PI*.48);riftSound.sound('dash')
+   }
+   return
+  }
   if(k==='guard'){
    if(!q.result)guardDown(q)
    else if(q.result==='未格挡'&&q.t-q.impactAt<.5)q.result='按晚了'
@@ -178,11 +192,14 @@ function realmAction(k){
  if(q.paused)return
  if(q.phase==='gate'){
   if(['train','ranked','modes'].includes(k)){q.mode=k==='modes'?'':k;buttons=[];return}
-  if(k==='parryLesson'||k==='enter'&&q.mode==='train'){startLesson(q.site);return}
+  if(k==='parryLesson'||k==='basicLesson'||k==='waveLesson'||k==='enter'&&q.mode==='train'){
+   startLesson(q.site,0,0,k==='parryLesson'?'parry':k==='waveLesson'?'wave':'basic')
+   return
+  }
   if(/^rival[012]$/.test(k)){q.practiceRival=Number(k.at(-1));return}
   if(/^charm[124]$/.test(k)){equip(q,Number(k.slice(-1)));return}
   if(/^arena[0-4]$/.test(k)){arenaChoice(Number(k.slice(-1)));return}
-  if(k==='pro'||k==='red'){startWave(k==='pro'?2:3,true);return}
+  if(k==='pro'||k==='red'||k==='basic'){startWave(k==='basic'?1:k==='pro'?2:3,true);return}
   if(k==='first'){startWave(1,false);return}
  }
  if(q.phase==='end'){
@@ -342,22 +359,38 @@ function finishTick(q,dt){
  q.shake=max(0,q.shake-dt)
  if(q.endTime>1.82)q.phase='end'
 }
-function startLesson(site,tries=0,wins=0){
+function startLesson(site,tries=0,wins=0,lesson='parry'){
  resetInput()
- duel=Object.assign(encounter('fight',2,true,site),{lesson:true,tries,wins,wait:.84,charms:0})
- duel.beast.species=1
+ const wave=lesson==='parry'?2:lesson==='wave'?3:1
+ duel=Object.assign(encounter('fight',wave,true,site),{lesson,tries,wins,wait:.84,charms:0})
+ if(wave===2)duel.beast.species=1
+ else{
+  duel.hero.x=-2;duel.beast.x=2
+  duel.hero.z=duel.beast.z=0
+ }
 }
 function lessonTick(q,dt){
  const steps=Math.ceil(dt*90)
  for(let i=0;i<steps;i++){
   duelTick(q,dt/steps,0,0,false,true)
-  if(!q.result&&(q.perfects||q.beast.move?.hit)){
+  if(q.lesson!=='parry'){
+   if(!q.result){
+    if(!q.counterAt&&q.beast.move?.hit){
+     q.wait=100
+     if(q.dodges)q.counterAt=q.t
+     else q.result='没躲开'
+    }
+    if(q.blows){q.result=q.gear?'能量波命中！':'反击成功！';q.wins++}
+    else if(q.counterAt&&q.t-q.counterAt>3.2)q.result='反击慢了'
+    if(q.result){q.impactAt=q.t;q.tries++}
+   }
+  }else if(!q.result&&(q.perfects||q.beast.move?.hit)){
    q.result=q.perfects?'完美格挡成功':q.lastPress>=0?'按早了':'未格挡'
    q.impactAt=q.t;q.tries++;q.wins+=q.perfects;q.wait=100
    guardUp(q,true)
   }
  }
- if(q.result&&q.t-q.impactAt>1.65)startLesson(q.site,q.tries,q.wins)
+ if(q.result&&q.t-q.impactAt>1.65)startLesson(q.site,q.tries,q.wins,q.lesson)
 }
 function realmStep(dt){
  const q=duel;if(!q||q.paused)return

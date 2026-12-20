@@ -2,7 +2,7 @@ const classicTrack=document.getElementById('music'),featureTrack=document.getEle
 const echoesTrack=document.getElementById('echoes')
 const cityTrack=document.getElementById('cityTrack')
 const freshTrack=document.getElementById('freshTrack')
-let music=freshTrack,sunsetPromo=true
+let music=freshTrack,campusPromo='tour'
 function frame(){
  if(state.page!=='play'||pocket){campusMenu=false;releaseLook()}
  if(state.page!=='play'||delivery)guide=null
@@ -26,7 +26,14 @@ function frame(){
  renderWorld();paint()
 }
 async function start(){
- lights();resize();await Promise.all([unpack(),plan.decode(),initCard()]);initTraffic();initLake();initHall();initRift();initDay();initDepot();initFair()
+ if(!window.DecompressionStream)return splashLoad.fail('浏览器版本较旧，请使用新版 Safari 或 Chrome')
+ try{lights();resize()}catch{return splashLoad.fail('无法启动 WebGL 2，请开启硬件加速或换用浏览器')}
+ await Promise.all([unpack(),plan.decode(),initCard()])
+ if(window.failed)return
+ splashLoad.update(91,'正在布置湖畔与街道')
+ await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
+ initTraffic();initLake();initHall();initRift();initDay();initDepot();initFair()
+ splashLoad.update(97,'正在点亮第一盏灯')
  try{stamps=new Set(JSON.parse(playerStore.getItem('lyw2')||'[]'))}catch{}
  loadSlots();if(logbook.shop&&!goodShop(logbook.shop))delete logbook.shop
  if(honors.last==='赤光破晓者'&&honors.best>=3)shop().parry=true
@@ -38,10 +45,10 @@ async function start(){
   ink.drawImage(screen3,0,0,out.width,out.height);ink.drawImage(hud,0,0)
   return out.toDataURL('image/jpeg',.953).split(',')[1]
  }
- frame();document.getElementById('busy').style.display='none';window.ready=true
+ frame();splashLoad.finish()
  if(!manual)requestAnimationFrame(loop)
 }
-start().catch(e=>{console.error(e.stack);window.failed=true;document.getElementById('progress').textContent='请使用支持 WebGL 2 的新版浏览器打开，并开启图形加速'})
+start().catch(e=>{console.error(e.stack);splashLoad.fail('场景初始化失败，请刷新或换用新版浏览器')})
 let before='home',last=0
 function loop(t){
  let dt=last?clamp((t-last)/1000,0,.092):0;last=t
@@ -86,6 +93,11 @@ function action(k){
  else if(!was)grabLook()
 }
 function doAction(k){
+ if(k==='kiteCard'){
+  const i=kiteStop().index
+  if(i>=0){doAction('map');destination=i}
+  return
+ }
  if(k==='sourceMap'&&state.page==='home'){window.open('https://github.com/Mohuuu/liyuan-world','_blank','noopener,noreferrer');return}
  if(biz){shopAction(k);return}
  if(delivery&&!pocket){
@@ -143,8 +155,8 @@ function doAction(k){
  if(k==='watchCity'&&state.page==='tour'){
   music.pause();state.page='home';action('rift');arenaChoice(4);return
  }
- if(k==='fresh'||k==='city'||k==='tour'||k==='classic'||k==='previous'||k==='echoes'){
-  sunsetPromo=k==='tour'
+ if(k==='sunset'||k==='fresh'||k==='city'||k==='tour'||k==='classic'||k==='previous'||k==='echoes'){
+  campusPromo=k
   const start=state.page!=='tour'
   const mute=start?!prefs.sound:music.muted,level=start?volume():music.volume
   music.pause();music=k==='classic'?classicTrack:k==='previous'?featureTrack:k==='echoes'?echoesTrack:k==='city'?cityTrack:freshTrack
@@ -214,6 +226,7 @@ addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return
  if(e.code==='Tab'&&state.page==='play')e.preventDefault()
  if(e.repeat)return
+ if(!window.ready)return
  const k=e.code,p=state.page
  if(p==='home'&&campusShelf&&['Escape','Enter'].includes(k)){action(k==='Escape'?'shelfClose':'map');return}
  if(p==='map'&&destination>=0){
@@ -236,6 +249,7 @@ addEventListener('keydown',e=>{
   else if(/^Digit[123]$/.test(k))shopAction('bin'+(Number(k[5])-1))
   return
  }
+ if(p==='play'&&k==='KeyZ'&&!state.aboard){action('cruise');return}
  if(delivery&&p==='play'){
   if(k==='Enter'||k==='KeyR'){handOver();return}
   if(!['KeyA','KeyW','KeyS','KeyD','KeyB','Space','KeyV','KeyL','KeyJ','ShiftLeft','ShiftRight'].includes(k)&&!k.startsWith('Arrow'))return

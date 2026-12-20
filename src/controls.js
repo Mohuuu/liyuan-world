@@ -36,6 +36,7 @@ document.addEventListener('pointerlockchange',()=>{
 hud.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!locked())freeLook(false)})
 addEventListener('blur',()=>freeLook(false))
 function turnView(dx,dy,s=state){
+ if(cruise&&goal>=0&&hypot(dx,dy)>2)cruise=false
  const factor=[.6,1,1.65][prefs.look]
  const bounds=s.aboard&&s.first?[-1.32,.91]:s.first||s.air?[-1.53,1.35]:[-1.19,.125]
  s.yaw+=dx*.0041*factor
@@ -120,6 +121,7 @@ function deskPlay(){
  if(!delivery&&!guide)phoneKey('hideUI','H  取景',204,129,110,53,uiGlass,'',19)
  if(looking()){dot(W/2,H/2,4,'#07273388');dot(W/2,H/2,2.3,paper)}
  const tips=[]
+ if(goal>=0)tips.push(cruise?'Z  停止跟随':'Z  沿线走')
  if(delivery)tips.push('R  交餐','Tab  配送菜单')
  else if(s.aboard)tips.push('V  切换视角','E  '+(halt?'立即下车':exitAt<0?'下站下车':'取消预约'))
  else if(s.air)tips.push('Q / E  降低或升高','F  回地面')

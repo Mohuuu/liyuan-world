@@ -132,7 +132,7 @@ const clockText=h=>num(floor(h))+':'+num(floor(h*60)%60)
 const weatherText=()=>seasons[day.rain>.2?3:day.cloud>.45?2:1]
 const presets=[6.5,12,18,21],speeds=[0,1,6]
 function dayAction(k){
- if(state.page==='home'&&k==='wander'){jump(0);state.yaw=state.heading=2.14;return true}
+ if(state.page==='home'&&k==='wander'){jump(0);state.yaw=state.heading=1.42;return true}
  if(state.page==='play'&&(k==='chat'||k==='sayHi')){greet();return true}
  if(state.page==='play'&&k==='sky'){resetInput();state.page='sky';return true}
  if(state.page!=='sky')return false

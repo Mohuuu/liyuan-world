@@ -1,6 +1,6 @@
 """Make a portable edition with a link to the official leaderboard."""
 import base64
-from build import out,root
+from build import out,root,page
 
 def encoded(file):
     return base64.b64encode((out/file).read_bytes()).decode()
@@ -9,14 +9,13 @@ def sub(text,old,new):
     assert text.count(old)==1,old
     return text.replace(old,new)
 
-html=(out/'index.html').read_text()
+html=page(offline=True)
 html=sub(html, 'src="teaser.m4a"', 'src="data:audio/mp4;base64,'+encoded('teaser.m4a')+'"')
 html=sub(html, 'src="promo.m4a"', 'src="data:audio/mp4;base64,'+encoded('promo.m4a')+'"')
 html=sub(html, 'src="echoes.m4a"', 'src="data:audio/mp4;base64,'+encoded('echoes.m4a')+'"')
 html=sub(html, 'src="fresh.m4a"', 'src="data:audio/mp4;base64,'+encoded('fresh.m4a')+'"')
 html=sub(html, 'src="city.m4a"', 'src="data:audio/mp4;base64,'+encoded('city.m4a')+'"')
 html=sub(html, 'src="opening.m4a"', 'src="data:audio/mp4;base64,'+encoded('opening.m4a')+'"')
-html=sub(html, "await (await fetch('campus.bin')).arrayBuffer()", "Uint8Array.from(atob('"+encoded('campus.bin')+"'),c=>c.charCodeAt(0))")
 html=sub(html,"if(k==='board')pollBoard();return","return")
 html=sub(html,"function action(k){","""function action(k){
  if(k==='openPublic'){window.open('https://liyuan-world.pages.dev/','_blank','noopener,noreferrer');return}""")

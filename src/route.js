@@ -69,16 +69,98 @@ function stepBus(dt){
  if(state.aboard){const p=onRoad(line);state.x=p.x;state.y=p.y;state.z=1.85}
 }
 let goal=-1,field=null,trail=[],targetDist=0,wayClock=0,wayToken=0
-function stopRoute(){sunsetRoute=false;goal=-1;field=null;trail=[];wayToken++}
+let planning=-1,stalled=0,nextPoint=null
+function stopRoute(){
+ if(cruise&&goal>=0){cruise=false;state.speed=0}
+ sunsetRoute=false;planning=goal=-1;field=null;trail=[];wayToken++;nextPoint=null
+}
 async function navigate(i){
  if(!state.z||state.air||state.aboard)jump(0)
  resetInput();state.page='play';stopRoute()
- let n=wayToken
+ const n=wayToken
+ planning=i
  note('规划路线  ·  '+spots[i][0])
- const bytes=Uint8Array.from(atob(paths[i]),c=>c.charCodeAt(0))
- const buf=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
- if(n!==wayToken)return
- goal=i;field=new Uint8Array(buf);until=0;trace()
+ try{
+  let bytes
+  if(paths)bytes=Uint8Array.from(atob(paths[i]),c=>c.charCodeAt(0))
+  else{
+   const response=await fetch('route-'+i+'.bin',{signal:AbortSignal.timeout(20000)})
+   if(!response.ok)throw Error('route unavailable')
+   bytes=await response.arrayBuffer()
+  }
+  const buf=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  if(n!==wayToken)return
+  if(buf.byteLength!==nav.length)throw Error('invalid field')
+  planning=-1;goal=i;field=new Uint8Array(buf);until=0;trace()
+ }catch{
+  if(n!==wayToken)return
+  stopRoute()
+  if(delivery)cancelOrder()
+  note('路线未能下载，请重新选择目的地')
+ }
+}
+function toggleCruise(){
+ if(planning>=0){note('正在规划路线，请稍等');return}
+ cruise=!cruise;stalled=0;nextPoint=null
+ if(!cruise)state.speed=0
+ else if(goal>=0)note(hand?'沿线前进中，推动摇杆接管':'沿线前进中，按方向键接管')
+}
+// Follow the existing half-metre navigation field. Only cut corners if each
+// grid boundary crossed by the segment passes the same step test as walking.
+function clearSegment(x,y,u,v){
+ const dx=(u-x)*2,dy=(y-v)*2,X=(1050+x)*2,Y=(1050-y)*2
+ let i=round(X),j=round(Y),cell=j*3200+i
+ const stop=idx(u,v),a=Math.sign(dx),b=Math.sign(dy)
+ const pass=(from,to)=>field[to]<=4&&abs(nav[from]-nav[to])<=5
+ let remaining=13
+ while(cell!==stop){
+  if(--remaining<0)return false
+  const tx=a?(i-X+.5*a)/dx:Infinity,ty=b?(j-Y+.5*b)/dy:Infinity
+  if(abs(tx-ty)<1e-7){
+   const cross=cell+a+b*3200
+   for(const side of [cell+a,cell+3200*b]){
+    if(!pass(cell,side)||!pass(side,cross))return false
+   }
+   cell=cross;i+=a;j+=b
+  }else if(tx<ty){
+   if(!pass(cell,cell+a))return false
+   cell+=a;i+=a
+  }else{
+   if(!pass(cell,cell+3200*b))return false
+   cell+=3200*b;j+=b
+  }
+ }
+ return true
+}
+function routePoint(x,y){
+ let cell=idx(x,y),best=null
+ for(let i=0;i<12;i++){
+  const d=field[cell]
+  if(d===undefined||d>3)break
+  cell+=[1,-1,3200,-3200][d]
+  const a=(cell%3200)/2-1050,b=1050-floor(cell/3200)/2
+  if(clearSegment(x,y,a,b))best=[a,b]
+ }
+ return best
+}
+function followRoute(s,distance,dt){
+ const x=s.x,y=s.y
+ let moved=0
+ while(distance>.00001){
+  nextPoint??=routePoint(s.x,s.y)
+  if(!nextPoint)break
+  const dx=nextPoint[0]-s.x,dy=nextPoint[1]-s.y,r=hypot(dx,dy)
+  if(r<1e-6){nextPoint=null;break}
+  const step=min(distance,r)
+  s.x+=dx*step/r;s.y+=dy*step/r;moved+=step;distance-=step
+  if(r<=step)nextPoint=null
+ }
+ if(moved){
+  const a=atan2(s.x-x,s.y-y),curve=turn(a-s.yaw)
+  s.yaw+=curve*clamp(dt*7);s.heading+=turn(a-s.heading)*clamp(dt*12)
+  if(s.ride)s.lean=lerp(s.lean,.23*clamp(curve,-1,1),dt*8)
+ }
+ return moved
 }
 function trace(){
  if(goal<0)return

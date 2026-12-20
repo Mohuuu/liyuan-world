@@ -7,8 +7,8 @@ function home(){
  if(!p)shade(0,0,W*.76,H,'#09182dcb','#09182d00',true)
  shade(0,H*.36,W,H*.64,'#07162d00','#06182bed')
  brand(W*.055,43,.95)
- txt('深圳大学  ·  粤海校区',W*.945,63,p?18:21,paper,750,'right',sans,5)
- txt('落 日 骑 行     /     V 1.5',x+4,top,20,'#ffe5ac',770,'left',sans,6)
+ txt('荔园大学',W*.945,63,p?18:21,paper,750,'right',sans,5)
+ txt('荔 园 新 生     /     V 1.6',x+4,top,20,'#ffe5ac',770,'left',sans,6)
  txt('荔园世界',x-2,top+82,min(116,w*.226),paper,950,'left',serif,12)
  txt(heroName+'，'+(recent?'欢迎回来':'欢迎来到荔园'),x+5,top+169,29,paper,740,'left',sans,6)
  const h=p?114:91,b=p?135:103
@@ -50,14 +50,18 @@ function home(){
   })
  }
 }
-function nearestKite(){
- let best=Infinity,name=''
+function kiteStop(){
+ let best=Infinity,index=-1
  for(const a of paperBirds){
   if(logbook.feathers&(1<<a.i))continue
   const d=hypot(a.x-state.x,a.y-state.y)
-  if(d<best){best=d;name=spots[[6,5,4,7,10][a.i]][0]}
+  if(d<best){best=d;index=[6,5,4,7,10][a.i]}
  }
- return name?'最近的纸鸢在'+name+'附近，约 '+round(best)+' 米。':'五只纸鸢都找到了，慢慢逛吧。'
+ return {index,best}
+}
+function nearestKite(){
+ const {index,best}=kiteStop()
+ return index>=0?'最近的纸鸢在'+spots[index][0]+'附近，约 '+round(best)+' 米。':'五只纸鸢都找到了，慢慢逛吧。'
 }
 function departure(){
  if(before==='home')return recent?.player||{x:spots[0][1],y:spots[0][2]}
@@ -72,7 +76,8 @@ function placeCard(i){
  txt('校园地图     /     '+num(i+1),x+28,y+41,19,uiMint,720)
  phoneKey('placeBack','×',x+w-81,y+17,60,60,'#214557','',30)
  txt(name,x+26,y+99,38,paper,900,'left',serif)
- txt(detail+'   ·   直线约 '+d+' 米',x+28,y+150,21,paper,690)
+ const eta=Math.ceil(d*1.32/8.65)
+ txt(detail+'   ·   直线约 '+d+' 米   ·   骑行约 '+(eta>60?Math.ceil(eta/60)+' 分钟':max(5,eta)+' 秒'),x+28,y+150,21,paper,690)
  txt(s.air||s.aboard?'步行或骑行将从紫薇斋出发。':before==='home'?'从'+(recent?locationName(recent):'紫薇斋')+'出发，跟随地图路线。':'从当前位置出发，跟随地图路线。',x+28,y+195,19,uiMint,630)
  const a=(w-62)/2
  for(const [j,k,label] of [[0,'walkThere','走过去'],[1,'rideThere','骑过去']]){
@@ -95,7 +100,7 @@ async function routeFromHere(i,bike,sunset=false){
  if(token!==wayToken||goal!==i||state.page!=='play'||!trail.length)return
  const p=trail[min(4,trail.length-1)]
  state.yaw=state.heading=atan2(p[0]-state.x,p[1]-state.y)
- if(sunset)note('沿路线骑到湖畔，到达时正是日落')
+ note((hand?'点「沿线走」':'按 Z')+' 自动跟随，转向可接管')
 }
 
 let lakeFrame=false
@@ -166,5 +171,52 @@ const sunsetFilm={
     box(x,h-6,352*clamp((v*1.26-.19)/1.18),12,6,'#ffc450')
    }
   }
+ }
+}
+
+// V1.6 replay. Input and damage are deterministic, without changing active saves.
+const newcomerFilm={
+ labels:[
+  ['九月   /   开学第一天','你好，荔园新生','我叫小禾，带你认认路吧。'],
+  ['校道   /   L1 环线','小巴到站了','坐上一圈，先记住回宿舍的路。'],
+  ['校园地图   /   沿线走','今天我想自己骑','让单车跟着路线走，转向就能接管。'],
+  ['宿舍区   /   第一单','跑完人生第一单','取餐、送达、卸货，攒够开店的钱。'],
+  ['菜鸟驿站   /   站长日志','这家店，交给你了','招骑手，扩店面，看看今天赚了多少。'],
+  ['镜城   /   起始套','闪开，再出拳！','躲开重击，趁它收招时出拳。'],
+  ['镜城   /   职业套','等双钳合拢','在最后一瞬格挡，震出白光。'],
+  ['镜城   /   梦幻套','退一步，发波！','红光来袭，先闪避再反击。'],
+  ['文山湖   /   课后','原来你还在这里','练完回到原地，接着逛校园。'],
+  ['湖边   /   日落','今天就骑到这儿吧','明天，再一起去上课。']
+ ],
+ cameraAt(t){
+  const i=floor(t/2.5),v=t/2.5-i
+  if(i>=10){skyline(t,(t-25)/5);return}
+  if(i===0){sceneBeat(1,v);return}
+  if(i===1){shot(5.81+v*3.17);return}
+  if(i===2){sceneBeat(4,v);return}
+  if(i===3){shot(15+v*2.99);return}
+  if(i===4){feature.cameraAt(22.5+2.5*v);return}
+  if(i===6){sunsetFilm.cameraAt(12.5+4.45*v);return}
+  if(i===5||i===7){
+   const key='counter'+i,wave=i===7
+   if(!tracks.has(key)){
+    const q=encounter('fight',wave?3:1,true,4),frames=[]
+    q.wait=.3;q.lesson=true;q.hero.x=-2;q.beast.x=2;q.hero.z=q.beast.z=0
+    for(let j=0;j<=360;j++){
+     if(j===128)dashHero(q,-PI*.48)
+     if(j===187){if(wave)castPulse(q,false);else q.queued=1.8}
+     if(!(j%2))frames.push(JSON.stringify(q))
+     duelTick(q,1/120,0,0,false,false)
+    }
+    tracks.set(key,frames)
+   }
+   const q=JSON.parse(tracks.get(key)[round(v*171)])
+   setFilm(17.1,t);drawRealm(q,t)
+   const x=(q.hero.x+q.beast.x)/2
+   mirrorView([x-3+5*v,6+2*v,portrait?24:17],[x,4.7,0],portrait?58:46)
+   return
+  }
+  if(i===8){sceneBeat(5,v);return}
+  setFilm(17.24+.12*v,t);sunsetView(t,-.07+.13*v,-.07)
  }
 }

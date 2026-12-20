@@ -27,7 +27,7 @@ function arenaBreak(q){
 }
 function arenaGateUI(q){
  const site=arenas[q.site],w=portrait?W-48:min(655,W-300),x=portrait?24:32,y=portrait?111:29
- portalBtn('return','返回校园',W-188,30,154,60)
+ portalBtn('return',suspended?.page==='home'?'返回首页':'返回校园',W-188,30,154,60)
  if(portrait)txt('镜像地点',32,60,27,paper,850,'left',serif,5)
  box(x,y,w,141,20,midnight)
  const step=(w-24)/arenas.length

@@ -96,7 +96,8 @@ function walk(dt){
  const key=(a,b)=>Number(!!(pressed[a]||pressed[b]))
  let dx=clamp(joy.x+key('KeyD','ArrowRight')-key('KeyA','ArrowLeft'),-1,1),dy=clamp(-joy.y+key('KeyW','ArrowUp')-key('KeyS','ArrowDown'),-1,1)
  if(lakeFrame&&(cruise||hypot(dx,dy)>.08||!s.ride||s.first||s.air))lakeFrame=false
- if(dy<-.1)cruise=false
+ if(cruise&&(dy<-.1||goal>=0&&(hypot(dx,dy)>.08||pressed.KeyL||pressed.KeyJ)))cruise=false
+ const guided=cruise&&goal>=0
  if(cruise)dy=1
  let fast=pressed.ShiftLeft||pressed.ShiftRight||s.sprint
  let norm=hypot(dx,dy),speed=(s.air?68:3.68)*(fast?1.82:1)*dt/max(1,norm)
@@ -106,19 +107,22 @@ function walk(dt){
   let want=dy>0?(fast?12.7:8.65)*dy:0
   s.speed+=clamp(want-s.speed,-dt*(dy<-.06?18:4.8),dt*6.38)
   s.yaw+=dt*dx*(1.91-.55*clamp(s.speed/10))
-  s.heading=s.yaw;s.lean=lerp(s.lean,.247*dx*clamp(s.speed/6),clamp(dt*8))
+  if(!guided)s.heading=s.yaw
+  s.lean=lerp(s.lean,.247*dx*clamp(s.speed/6),clamp(dt*8))
   dx=0;dy=1;speed=s.speed*dt
- }else if(norm>.075&&!s.air)s.heading+=turn(s.yaw+atan2(dx,dy)-s.heading)*min(1,dt*16)
+ }else if(!guided&&norm>.075&&!s.air)s.heading+=turn(s.yaw+atan2(dx,dy)-s.heading)*min(1,dt*16)
  const vx=(dx*cos(s.yaw)+dy*sin(s.yaw))*speed,vy=(dy*cos(s.yaw)-dx*sin(s.yaw))*speed
  if(s.air){s.x=clamp(s.x+vx,-1000,508);s.y=clamp(s.y+vy,-530,1036);return}
- let moved=0
+ let moved=guided?followRoute(s,speed,dt):0
  const steps=max(1,Math.ceil(hypot(vx,vy)/.16)),sx=vx/steps,sy=vy/steps
- for(let j=0;j<steps;j++){
+ for(let j=0;!guided&&j<steps;j++){
   let u=s.x,v=s.y
   if(abs(terrain(u+sx,v)-terrain(u,v))<=5)s.x+=sx
   if(abs(terrain(s.x,v+sy)-terrain(s.x,v))<=5)s.y+=sy
   moved+=hypot(s.x-u,s.y-v)
  }
+ stalled=cruise&&dt>0&&moved<dt*.12?stalled+dt:0
+ if(stalled>1){cruise=false;s.speed=0;note('前方有障碍，已停下。请转向后再出发')}
  if(s.ride&&moved<speed*.19)s.speed=0
  if(s.ride)s.spin+=moved
  if(s.hop>0){s.vy-=dt*10.5;s.hop=max(0,s.hop+dt*s.vy)}
@@ -173,7 +177,7 @@ function camera(){
  coach.root.visible=true;coach.rider.visible=s.aboard&&!s.first;busPose(line)
  if(s.page==='home'||s.page==='map'&&!s.z||s.page==='stops'&&!s.z){splash(elapsed);return}
  if(s.page==='intro'){storyShot(s.time);return}
- if(s.page==='tour'){if(music===freshTrack)(sunsetPromo?sunsetFilm:freshFilm).cameraAt(s.time);else if(music===cityTrack)cityFilm.cameraAt(s.time);else if(music===echoesTrack)echoes.cameraAt(s.time);else if(music===featureTrack)feature.cameraAt(s.time);else shot(s.time);return}
+ if(s.page==='tour'){if(music===freshTrack)(campusPromo==='tour'?newcomerFilm:campusPromo==='sunset'?sunsetFilm:freshFilm).cameraAt(s.time);else if(music===cityTrack)cityFilm.cameraAt(s.time);else if(music===echoesTrack)echoes.cameraAt(s.time);else if(music===featureTrack)feature.cameraAt(s.time);else shot(s.time);return}
  if(hypot(s.x-angler.x,s.y-angler.y)<110){
   lakeRig.root.visible=true;lakeRig.rig.visible=false;swim(elapsed);swanScene(elapsed)
  }

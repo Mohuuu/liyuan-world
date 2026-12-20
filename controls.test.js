@@ -8,7 +8,7 @@ function setup(native=true){
  const events={}
  const listen=(k,fn)=>events[k]=fn
  const app=createContext({
-  state:{page:'play',dist:0,tilt:-.2,yaw:0},prefs:{look:1,sound:1},pocket:'',delivery:null,
+  state:{page:'play',dist:0,tilt:-.2,yaw:0},prefs:{look:1,sound:1},pocket:'',delivery:null,cruise:false,goal:-1,
   hud:{addEventListener:listen,style:{},clientHeight:800},
   document:{addEventListener:listen,getElementById:()=>({pause(){},play:async()=>{}})},
   mobile:false,manual:false,addEventListener:listen,showUI:true,until:0,last:0,hover:'',campusMenu:false,

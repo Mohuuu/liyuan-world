@@ -68,6 +68,7 @@ function settle(){
  s.reports.unshift({day,pieces,jobs,fee,food,wage,cost,rent,net});s.reports.length=min(s.reports.length,7)
  postMoney('第 '+s.days+' 日净收益',net)
  persistShop()
+ if(biz?.untilClose){biz.fast=biz.untilClose=false;biz.tab='journal';biz.offset=0}
  if(biz?.tab!=='sort'&&!delivery)bizSay('第 '+s.days+' 日结算  '+(net>=0?'+':'')+net+' 币  ·  '+pieces+' 件  '+jobs+' 单')
 }
 function quote(k,v){
@@ -88,7 +89,7 @@ function invest(k){
  const s=shop(),q=quote(k,s)
  if(typeof q==='string')return bizSay(q,false)
  if(!q||!postMoney(q[0],-q[1]))return bizSay('还差 '+(q[1]-logbook.coins)+' 币，试试跑腿或卸货',false)
- if(k==='buy')s.level++
+ if(k==='buy'){s.level++;biz.tab='work'}
  if(k==='hire')s.riders++
  if(k==='site')s.sites++
  s.invest+=q[1]
@@ -105,7 +106,7 @@ function quitBiz(){
  biz=null;state.page='play';resetInput();checkpoint()
 }
 function sortStart(){
- biz.tab='sort';biz.fast=false;bizNote=''
+ biz.tab='sort';biz.fast=biz.untilClose=false;bizNote=''
  const list=Array.from({length:9},(_,i)=>i%3)
  for(let i=8;i>0;i--){let j=floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
  biz.job={list,i:0,mistakes:0,seconds:35,flight:0,placed:[0,0,0],wrong:-1,last:-1}
@@ -138,7 +139,7 @@ async function takeOrder(far){
  quitBiz();jump(1);toggleCycle()
  delivery={...o,start:o.time}
  await navigate(o.dest)
- if(!delivery)return
+ if(!delivery||goal!==o.dest)return
  if(trail.length>1){const p=trail[min(o.dest===0?9:4,trail.length-1)];state.yaw=state.heading=atan2(p[0]-state.x,p[1]-state.y)}
  note('已从菜鸟驿站取餐，跟随导航送达')
 }
@@ -171,7 +172,7 @@ function businessTick(dt){
    j.seconds=max(0,j.seconds-dt);if(!j.seconds)endSort()
   }
  }
- if(delivery&&p==='play'){
+ if(delivery&&p==='play'&&planning<0){
   if(!delivery.arrived&&mealDistance()<=9.5){
    delivery.arrived=true;cruise=false;state.speed=0
    delete pressed.KeyW;delete pressed.ArrowUp;joy={x:0,y:0}
@@ -187,12 +188,17 @@ function shopAction(k){
  const b=biz,s=shop();buttons=[]
  if(k==='closeBiz'){if(b.confirm){b.confirm='';return}if(b.job){delete b.job;b.tab='work';bizSay('已放弃本车，未计费',false)}else quitBiz();return}
  if(b.job){if(/^bin[0-2]$/.test(k))putBox(+k[3]);return}
- if(['work','manage','riders','journal','awards','board'].includes(k)){
+ if(['work','jobs','manage','riders','journal','awards','board'].includes(k)){
+  if(b.untilClose)b.fast=b.untilClose=false
   b.tab=k;b.offset=0;bizNote='';if(k==='board')pollBoard();return
  }
  if(k.startsWith('rank-'))return rankAction(k)
  if(k==='card'){downloadMedal();return}
- if(k==='rush'){if(s.level)b.fast=!b.fast;else bizSay('收购后开放加速经营',false);return}
+ if(k==='firstDay'&&s.level){
+  b.fast=!b.fast;b.untilClose=b.fast;bizNote=''
+  return
+ }
+ if(k==='rush'){b.untilClose=false;if(s.level)b.fast=!b.fast;else bizSay('收购后开放加速经营',false);return}
  if(k==='load'){sortStart();return}
  if(k==='short'||k==='far'){takeOrder(k==='far');return}
  if(['buy','hire','site'].includes(k)){

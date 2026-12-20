@@ -52,7 +52,7 @@ function counter(b=biz,s=shop(),demo=false){
  else line('三冠收藏',48,19,orangeHot,l+235)
  key('closeBiz','×',n-61,17,61,0,34,59)
  const tabs=['work','manage','riders','journal','awards']
- tabs.forEach((k,i)=>key(k,['接单','店面','派单','账本','荣誉'][i],i*(n+8)/5,92,(n-32)/5,+(k===b.tab||k==='journal'&&b.tab==='log'||k==='awards'&&awards),21))
+ tabs.forEach((k,i)=>key(k,[s.level&&!demo?'站长':'接单','店面','派单','账本','荣誉'][i],i*(n+8)/5,92,(n-32)/5,+(k===b.tab||k==='journal'&&b.tab==='log'||k==='awards'&&awards),21))
  const r=forecast(s),cap=s.level,site=branches[s.sites],next=s.level?'扩至 '+(cap+1)+' 级':'收购驿站'
  const label=rankIndex(s)
  const opening=!cap&&!demo,need=max(0,prices[0]-logbook.coins)
@@ -68,7 +68,21 @@ function counter(b=biz,s=shop(),demo=false){
   const choices=[['short',spots[o.dest][0]+'   +'+o.pay+' 币'],['far',spots[f.dest][0]+'   +'+f.pay+' 币'],['load','卸货入库']].filter(([k])=>k!==step)
   const a=(n+9)/choices.length
   choices.forEach(([k,title],i)=>key(k,title,i*a,475,a-9,0,choices.length>2?16:20,62))
- }else if(b.tab==='work'){
+ }else if(cap&&b.tab==='work'&&!demo){
+  const left=Math.ceil((720-s.elapsed)/(b.fast?60:1))
+  const active=s.areas.reduce((total,num)=>total+num,0)
+  const eta=floor(left/60)+' 分 '+String(left%60).padStart(2,'0')+' 秒'
+  line('站长日志    /    第 '+r.day+' 日   ·   '+r.title,183,22,lime)
+  box(l,y+218,n,106,17,'#134949')
+  line('预计净收入',248,18,dimMint,l+19)
+  line((r.net>=0?'+':'')+r.net+' 币',292,32,r.net<0?'#ffb695':lime,l+19)
+  line('距结算'+(b.fast?'   ×60':''),248,18,dimMint,l+n-19,'right')
+  line(eta,291,26,creamPaper,l+n-19,'right')
+  line('预计入库 '+r.pieces+' / '+r.arrivals+' 件    ·    当日上限 '+r.capacity+' 件',355)
+  line('骑手出勤 '+active+' / '+s.riders+' 人    ·    预计配送 '+r.jobs+' 单',393,20,dimMint)
+  key('firstDay',b.fast?'停止加速':(s.days?'加速到本日结算':'看看第一天收益')+'   ·   ×60',0,426,n,1,22,63)
+  duo('jobs','亲自接单 / 卸货','riders',s.riders?'安排骑手':'招募骑手',506,0,2)
+ }else if(b.tab==='work'||b.tab==='jobs'){
   line(ranks[label]+'    /    外卖 '+s.orders+' 单  ·  卸货 '+s.loads+' 车',183,21,lime)
   line('从驿站取餐，按导航送到同学手中。',225,21)
   for(let i=0;i<2;i++){
@@ -78,7 +92,7 @@ function counter(b=biz,s=shop(),demo=false){
   }
   line('货车到站   /   9 件快递，按箱号上架',425,22)
   key('load','卸货入库    ·    最高 96 币',0,459,n,2)
-  line(cap?'站长可继续接单，卸货还能提高当天处理上限。':'收购条件    送餐 1 单  ·  卸货 1 车  ·  160 币',550,20,dimMint)
+  line(cap?'点「站长」返回。卸货可提高当天处理上限。':'收购条件    送餐 1 单  ·  卸货 1 车  ·  160 币',550,20,dimMint)
  }else if(b.tab==='manage'){
   line((cap?'门店 Lv.'+cap:'见习店员')+'   ·   口碑 '+s.rep+'   ·   '+ranks[label],181,22,lime)
   line(cap?r.title+'   预计到件 '+r.arrivals+'   处理上限 '+r.capacity+' 件':'接单和卸货攒下第一笔收购款',226)
@@ -132,9 +146,10 @@ function counter(b=biz,s=shop(),demo=false){
  }else if(b.tab==='board')boardUI(line,key,duo)
  if(!awards){
   box(l,y+577,n,2,0,'#41726c')
-  line(cap?'D'+r.day+'  '+r.title+'   预计净收 '+r.net+' 币':opening?(b.tab==='work'?'开店后每天自动结算':progress):'营业后将自动结算',610,19,dimMint)
+  line(cap?b.tab==='work'?'门店 Lv.'+cap+'    累计利润 '+s.profit+' 币':'D'+r.day+'  '+r.title+'   预计净收 '+r.net+' 币':opening?(b.tab==='work'?'开店后每天自动结算':progress):'营业后将自动结算',610,19,dimMint)
   if(cap){
-   key('rush',b.fast?'恢复常速':'加速 ×60',n-147,592,147,b.fast?2:0,20,47)
+   if(b.tab==='work')key('journal','看日报',n-147,592,147,0,20,47)
+   else key('rush',b.fast?'恢复常速':'加速 ×60',n-147,592,147,b.fast?2:0,20,47)
    box(l,y+634,n-168,6,3,'#31595b');box(l,y+634,(n-168)*s.elapsed/720,6,3,lime)
   }else if(!opening||b.tab==='work')key('manage','查看店面',n-147,592,147,1,20,47)
  }

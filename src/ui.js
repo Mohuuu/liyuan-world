@@ -110,7 +110,7 @@ function roadMarks(){
   let prev=null
   for(let i=0;i<min(19,trail.length);i++){
    const [x,y]=trail[i],p=place(x,y,terrain(x,y)/6+.22)
-   if(delivery&&p&&p[1]>H*.405&&abs(p[0]-W/2)<H*.105){prev=null;continue}
+   if(p&&!state.first&&p[1]>H*.375&&abs(p[0]-W/2)<H*.117){prev=null;continue}
    if(p&&prev&&i>1){
     ctx.beginPath();ctx.moveTo(...prev);ctx.lineTo(...p)
     ctx.strokeStyle='#0f695cc4';ctx.lineWidth=clamp(15-i,3,13);ctx.stroke()

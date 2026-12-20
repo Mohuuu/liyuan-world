@@ -13,12 +13,13 @@ function life(a,x,y,w,c,name){
 }
 function realmUI(q,demo=false){
  let x=W/2,phase=q.phase,win=q.win
+ const exitLabel=suspended?.page==='home'?'返回首页':'返回校园'
  shade(0,0,W,176,'#09113773','#09113700')
  shade(0,H-197,W,197,'#090c2800','#090c28a9')
  if(phase==='gate'){
   if(!q.mode){
    const w=min(544,W-56),a=(W-w)/2,y=H-323
-   portalBtn('return','返回校园',W-188,30,154,60)
+   portalBtn('return',exitLabel,W-188,30,154,60)
    box(a,y,w,286,24,midnight)
    txt('异次元裂缝',a+26,y+47,32,paper,880,'left',serif)
    portalBtn('train','练一招    /    不计分',a+23,y+89,w-46,76,true,25)
@@ -50,20 +51,24 @@ function realmUI(q,demo=false){
   }else{
    txt('练一招',l,v+39,28,paper,880)
    portalBtn('modes','←  切换模式',l+w-194,v+13,151,53,false,19)
-   portalBtn('parryLesson','潮钳   /   完美格挡    ↗',l,v+91,w-42,77,true,25)
-   txt('只练一次冲锋，自动重复。',l,v+207,22,paper,750)
-   txt('等金条进入亮区，'+(hand?'点格挡':'按 F')+'。',l,v+245,20,'#ffdb94',720)
-   txt('自由练习',l,v+300,22,frost,780)
-   txt('练习对手',l,v+350,18,'#a7bdda',700)
+   const lessons=[
+    ['basicLesson','起始套','闪避后出拳','首战推荐'],
+    ['parryLesson','职业套','潮钳完美格挡','试穿 · 首战后解锁'],
+    ['waveLesson','梦幻套','躲红光再发波','试穿 · 过两波解锁']
+   ]
+   lessons.forEach(([key,suit,title,tag],i)=>{
+    const y=v+82+i*76,on=hover===key||i===0
+    box(l,y,w-42,66,14,on?frost:'#293958')
+    txt(suit,l+15,y+33,20,on?ink:uiMint,790)
+    txt(title,l+104,y+33,22,on?ink:paper,820)
+    txt(i&&honors.best>=i?'已解锁':tag,l+w-56,y+33,17,on?ink:'#eace9e',720,'right')
+    hit(key,l,y,w-42,66)
+   })
+   txt('自由练习',l,v+355,18,'#a7bdda',700)
    const span=(w-140)/3
-   rivals.forEach((name,i)=>portalBtn('rival'+i,name,l+95+i*span,v+326,span-6,46,i===q.practiceRival,19))
-   for(let i=0;i<2;i++){
-    const a=l+i*(w-31)/2,b=(w-53)/2
-    box(a,v+377,b,97,14,hover===(i?'red':'pro')?'#43557a':'#2c3b61')
-    txt(i?'发波与闪避':'投掷与格挡',a+b/2,v+409,22,i?'#ffb795':frost,820,'center')
-    txt(i?'梦幻套 · 不计分':'职业套 · 不计分',a+b/2,v+446,17,paper,650,'center')
-    hit(i?'red':'pro',a,v+377,b,97)
-   }
+   rivals.forEach((name,i)=>portalBtn('rival'+i,name,l+95+i*span,v+329,span-6,53,i===q.practiceRival,19))
+   const cell=(w-32)/3
+   ;['basic','pro','red'].forEach((key,i)=>portalBtn(key,suits[i],l+i*cell,v+400,cell-10,66,false,21))
   }
  }else if(phase==='rise'||phase==='close'){
   let fade=phase==='rise'?q.t:1.72-q.t
@@ -87,7 +92,7 @@ function realmUI(q,demo=false){
     q.toss&&!q.toss.landed?(q.toss.enemy?'被怪兽抓住了':'投掷  ·  破空'):q.t<q.promptUntil?q.prompt:
     q.t-q.powerAt<1.27?'力量模式  ·  伤害 +50%':q.ready&&!q.hero.power?(hand?'力量模式已就绪':'R  启动力量模式'):
     stun>0?(q.site===3&&q.t-(q.fractures.at(-1)?.at??-1)<.86&&perfect>.85?'时间凝滞  ·  ':'完美格挡  ·  硬直 ')+stun.toFixed(1)+' s':q.t-q.redHit<1?'红光破防  ·  请闪避':q.t-q.dodgeAt<.82?'闪避成功！':q.t-q.blockedAt<.67?'格挡成功':q.hero.guarding?'格挡中':
-    q.t<2.6?(q.practice?(q.wave===2?'金圈合拢前按格挡':'红光亮起时闪避'):'按住出拳，自动接近对手'):q.t-q.last<.78?q.combo+' 连击':''
+    q.t<2.6?(q.practice?(!q.gear?'闪避后按出拳反击':q.gear===1?'金圈合拢前按格挡':'红光亮起时闪避'):'按住出拳，自动接近对手'):q.t-q.last<.78?q.combo+' 连击':''
    if(hint){
     const w=hint.length>8?337:240,clr=grab?'#8339c3':red?'#bc1230':stun>0?paper:danger?'#ffda73':midnight
     box(x-w/2,130,w,53,24,clr)
@@ -127,7 +132,7 @@ function realmUI(q,demo=false){
    box(0,0,W,H,0,'#050826aa');box(x-240,H/2-136,480,272,23,midnight);buttons=[]
    txt('挑战暂停',x,H/2-75,37,paper,850,'center',serif)
    portalBtn('pause','继续挑战',x-204,H/2-24,408,62,true)
-   portalBtn('return','返回校园',x-204,H/2+51,408,56)
+   portalBtn('return',exitLabel,x-204,H/2+51,408,56)
   }
  }else{
   let w=min(640,W-52),v=H-343,a=x-w/2+19
@@ -137,7 +142,7 @@ function realmUI(q,demo=false){
   txt('投掷 '+q.throws+'  ·  撞毁 '+(q.site===3?0:q.fractures.length)+'  ·  回血 '+q.heals+'  ·  闪避 '+q.dodges+'  ·  '+q.duration.toFixed(1)+' s',x,v+152,19,paper,670,'center')
   txt(q.rescue?'小禾  「你来了！毕业那天，别忘了来拍照。」':win&&!q.practice?('下一站 · '+arenas[nextArena(q.site)].name+(q.wave<3?'  /  解锁'+suits[q.gear+1]:'')):!q.gear?'起始套请用闪避躲开重击。':'金光可格挡，红光只能闪避。',x,v+193,19,'#fdd483',700,'center')
   const n=(w-62)/3
-  portalBtn('withdraw','返回校园',a,v+223,n,60)
+  portalBtn('withdraw',exitLabel,a,v+223,n,60)
   portalBtn('lobby','选择模式',a+n+12,v+223,n,60)
   portalBtn('again',win&&!q.practice?'下一波':'再战一次',a+2*n+24,v+223,n,60,true)
  }
@@ -181,8 +186,19 @@ function lessonHUD(q){
  const edge=m?1-perfectTime/m.contact:1
  const now=m&&!q.result&&ratio>=edge
  portalBtn('lessonBack','←  练一招',25,28,154,60)
+ portalBtn('toRanked','正式挑战  ↗',W/2-92,28,184,60)
  txt('成功 '+q.wins+' / '+q.tries,W-32,58,23,frost,790,'right')
  box(x,y,w,198,24,midnight)
+ if(q.lesson!=='parry'){
+  const phase=q.counterAt?2:m?1:0,wave=!!q.gear
+  const title=q.result||[wave?'梦幻套   /   留意红光':'起始套   /   留意金圈',wave?'红光不能挡，快闪避！':'现在闪避！',wave?'躲开了，发波！':'躲开了，出拳！'][phase]
+  const hint=q.result?'即将再来一次':phase===2?'趁对手收招，立即反击':wave?'躲开重击，再用能量波反击':'闪开第一击，再按出拳自动接近'
+  txt(title,W/2,y+38,26,q.blows?frost:'#ffda90',840,'center')
+  txt(hint,W/2,y+77,19,paper,710,'center')
+  const key=phase===2?(wave?'pulse':'jab'):'dash'
+  portalBtn(key,(hand?'':phase===2?wave?'L  ':'J  ':'空格  ')+(phase===2?wave?'发波':'出拳':'闪避'),x+25,y+107,w-50,70,phase>0&&!q.result,24)
+  return
+ }
  const label=q.result|| (now?'现在格挡！':'潮钳冲锋    /    等金条进入亮区')
  txt(label,W/2,y+38,26,q.perfects?frost:'#ffda90',840,'center')
  if(q.result){
