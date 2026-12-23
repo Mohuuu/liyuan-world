@@ -168,6 +168,10 @@ function trace(){
  let cell=idx(state.x,state.y),len=0
  trail=[[state.x,state.y]]
  const [,tx,ty]=spots[goal]
+ // Leave the delivery field available until handover, even after overshooting.
+ if(delivery&&hypot(tx-state.x,ty-state.y)<8){
+  targetDist=hypot(tx-state.x,ty-state.y);trail.push([tx,ty]);cruise=false;return
+ }
  if(hypot(tx-state.x,ty-state.y)<8){const sun=sunsetRoute&&goal===8;visit(goal);stopRoute();if(sun)lakeEvening();else note('已到达目的地');return}
  while(len<15000){
   const d=field[cell]

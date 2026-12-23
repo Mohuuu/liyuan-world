@@ -12,7 +12,8 @@ function deliveryUI(){
  box(x,y,w,74,17,seaDark)
  txt('外卖  ·  '+spots[d.dest][0],x+18,y+23,21,orangeHot,820)
  txt(Math.ceil(d.time)+' 秒    '+round(mealDistance())+' m    +'+d.pay+' 币',x+18,y+51,19,paper,680)
- ticket(near?'deliver':'drop',near?'交给同学':'放弃',x+w-126,y+10,115,54,near?1:0,20)
+ if(near)ticket('deliver','交给同学',x+w-126,y+10,115,54,1,20)
+ else txt(planning>=0?'规划中':cruise?'跟随中':hand?'点沿线走':'按 Z 跟随',x+w-68,y+37,20,lime,760,'center')
 }
 function sortUI(b){
  const j=b.job,i=j.flight?j.last:j.list[j.i],w=min(W-44,674),x=(W-w)/2

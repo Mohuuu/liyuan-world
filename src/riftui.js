@@ -23,7 +23,7 @@ function realmUI(q,demo=false){
    box(a,y,w,286,24,midnight)
    txt('异次元裂缝',a+26,y+47,32,paper,880,'left',serif)
    portalBtn('train','练一招    /    不计分',a+23,y+89,w-46,76,true,25)
-   portalBtn('ranked','正式挑战    /    争取荣誉',a+23,y+182,w-46,76,false,24)
+   portalBtn('ranked',honors.best?'正式挑战    /    争取荣誉':'正式挑战    /    去接小禾',a+23,y+182,w-46,76,false,24)
    return
   }
   arenaGateUI(q)
@@ -136,11 +136,15 @@ function realmUI(q,demo=false){
   }
  }else{
   let w=min(640,W-52),v=H-343,a=x-w/2+19
+  if(q.rescue&&prints[0]){
+   const size=min(W*.56,(v-92)*.86,450)
+   showPrint(0,x,v*.46,size,-.058,'爸，我到了。交到朋友了。')
+  }
   box(x-w/2,v,w,305,24,midnight)
   txt((q.practice?'练习  ·  ':'第 '+q.wave+' 波  ·  ')+(win?'守护成功':'挑战结束'),x,v+47,37,paper,880,'center',serif)
   txt(q.practice?'练习不计入战绩':('荣誉称号    「'+q.title+'」'),x,v+105,25,frost,850,'center')
   txt('投掷 '+q.throws+'  ·  撞毁 '+(q.site===3?0:q.fractures.length)+'  ·  回血 '+q.heals+'  ·  闪避 '+q.dodges+'  ·  '+q.duration.toFixed(1)+' s',x,v+152,19,paper,670,'center')
-  txt(q.rescue?'小禾  「你来了！毕业那天，别忘了来拍照。」':win&&!q.practice?('下一站 · '+arenas[nextArena(q.site)].name+(q.wave<3?'  /  解锁'+suits[q.gear+1]:'')):!q.gear?'起始套请用闪避躲开重击。':'金光可格挡，红光只能闪避。',x,v+193,19,'#fdd483',700,'center')
+  txt(q.rescue?'小禾  「还好，赶上和你一起过大一了。」':win&&!q.practice?('下一站 · '+arenas[nextArena(q.site)].name+(q.wave<3?'  /  解锁'+suits[q.gear+1]:'')):!q.gear?'起始套请用闪避躲开重击。':'金光可格挡，红光只能闪避。',x,v+193,19,'#fdd483',700,'center')
   const n=(w-62)/3
   portalBtn('withdraw',exitLabel,a,v+223,n,60)
   portalBtn('lobby','选择模式',a+n+12,v+223,n,60)

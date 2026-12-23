@@ -97,13 +97,17 @@ function invest(k){
 }
 function openBiz(tab='work'){
  if(delivery)return
- if(state.page==='home'){if(recent)restore(recent,false);else jump(1)}
- checkpoint();resetInput();state.page='shop';bizNote=''
- biz={tab,fast:false,t:0,offset:0}
-
+ // Looking at the leaderboard from the title screen must not start a game.
+ const preview=state.page==='home'&&tab==='awards'
+ if(!preview&&state.page==='home'){if(recent)restore(recent,false);else jump(1)}
+ if(!preview)checkpoint()
+ resetInput();state.page='shop';bizNote=''
+ biz={tab,preview,fast:false,t:0,offset:0}
 }
 function quitBiz(){
- biz=null;state.page='play';resetInput();checkpoint()
+ const preview=biz.preview
+ biz=null;state.page=preview?'home':'play';resetInput()
+ if(!preview)checkpoint()
 }
 function sortStart(){
  biz.tab='sort';biz.fast=biz.untilClose=false;bizNote=''
@@ -158,6 +162,7 @@ function cancelOrder(){
 function businessTick(dt){
  const s=shop(),p=state.page
  if(biz)biz.t+=dt
+ if(biz?.preview)return
  if(s.level&&['shop','play','fish'].includes(p)){
   const rate=biz?.fast?60:biz?1:day.speed
   s.elapsed+=dt*rate
@@ -173,6 +178,7 @@ function businessTick(dt){
   }
  }
  if(delivery&&p==='play'&&planning<0){
+  if(delivery.arrived&&mealDistance()>10)delivery.arrived=false
   if(!delivery.arrived&&mealDistance()<=9.5){
    delivery.arrived=true;cruise=false;state.speed=0
    delete pressed.KeyW;delete pressed.ArrowUp;joy={x:0,y:0}
@@ -189,6 +195,7 @@ function shopAction(k){
  if(k==='closeBiz'){if(b.confirm){b.confirm='';return}if(b.job){delete b.job;b.tab='work';bizSay('已放弃本车，未计费',false)}else quitBiz();return}
  if(b.job){if(/^bin[0-2]$/.test(k))putBox(+k[3]);return}
  if(['work','jobs','manage','riders','journal','awards','board'].includes(k)){
+  if(b.preview&&k!=='awards'&&k!=='board'){quitBiz();openBiz(k);return}
   if(b.untilClose)b.fast=b.untilClose=false
   b.tab=k;b.offset=0;bizNote='';if(k==='board')pollBoard();return
  }

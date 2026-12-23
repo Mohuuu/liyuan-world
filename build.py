@@ -30,7 +30,7 @@ def page(offline=False):
         script='<script>'+bundle+'</script>'
     else:
         (out/'game.js').write_text(bundle)
-        script="""<script src="game.js?v=1.6" defer onerror="splashLoad.fail('游戏文件下载失败，请重新载入')"></script>"""
+        script="""<script src="game.js?v=1.6.1" defer onerror="splashLoad.fail('游戏文件下载失败，请重新载入')"></script>"""
     html=(src/'index.html').read_text()
     return html.replace('{{LOADING}}',(src/'loading.html').read_text()).replace('{{BOOT}}',boot).replace('{{SCRIPT}}',script)
 

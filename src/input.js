@@ -54,8 +54,7 @@ function loop(t){
  let dt=last?clamp((t-last)/1000,0,.092):0;last=t
  if(pocket||campusMenu){paint();requestAnimationFrame(loop);return}
  if(state.page==='intro'){
-  if(!document.hidden)state.time+=dt
-  if(!openingMusic.paused&&openingMusic.currentTime>.05)state.time=max(state.time-dt,openingMusic.currentTime)
+  advanceStory(dt)
   if(state.time>=storyDuration-.01){finishStory();grabLook(false)}
  }
  if(state.page==='rift')realmStep(dt)
@@ -70,7 +69,7 @@ function loop(t){
  if(state.page==='school')studyTick(dt)
  tickDay(dt);walk(dt);guideTick()
  businessTick(dt);syncMedals()
- if(['play','fish','swans','shop'].includes(state.page)&&(saveDelay-=dt)<=0)checkpoint()
+ if(!biz?.preview&&['play','fish','swans','shop'].includes(state.page)&&(saveDelay-=dt)<=0)checkpoint()
  frame();requestAnimationFrame(loop)
 }
 function action(k){

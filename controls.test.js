@@ -84,3 +84,14 @@ test('guide requires moving, looking, mounting and opening the menu',()=>{
  assert.equal(run('guide'),null)
  assert.ok(app['liyuan-guide-11'])
 })
+
+test('stalled opening audio cannot freeze the film, and hidden tabs do not advance it',()=>{
+ const {run,app}=setup()
+ run('startStory(true);openingMusic.currentTime=2;advanceStory(.02)')
+ assert.equal(app.state.time,2)
+ run('for(let i=0;i<120;i++)advanceStory(.025)')
+ assert.ok(Math.abs(app.state.time-5)<1e-6)
+ app.document.hidden=true
+ run('advanceStory(.05)')
+ assert.ok(Math.abs(app.state.time-5)<1e-6)
+})

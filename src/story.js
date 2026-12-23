@@ -4,7 +4,7 @@ let storyStart=false,storyIndex=0,storyFraction=0,letterRig=null
 const legacyTimes=[0,3.45,6.7,10,13.35,17.35,21]
 function firstVisit(){return !recent&&!localRead('liyuan-intro-11')}
 function startStory(begin){
- resetInput();storyStart=begin;state.page='intro';state.time=0
+ prints=[];lastAudioTime=0;resetInput();storyStart=begin;state.page='intro';state.time=0
  openingMusic.currentTime=0;openingMusic.volume=volume();openingMusic.muted=!prefs.sound
  openingMusic.play().catch(()=>{})
 }
@@ -14,6 +14,7 @@ function storySound(){
  if(!openingMusic.volume)openingMusic.volume=.57
 }
 function finishStory(){
+ prints.length=prints[0]?1:0
  openingMusic.pause();state.time=0;resetInput();state.page='home';last=0
  if(storyStart){
   putLocal('liyuan-intro-11',true)
@@ -90,19 +91,78 @@ function legacyShot(t){
 const chapters=[0,4.2,7.5,10.65,13.65,16.5,19,22.5,25.5,28,30.6,33.1,36]
 function voice(j){
  return [
-  ['七月    /    录取的那天','我考上荔园大学了！'],
-  ['九月    /    报到日','来之前，我把大学生活想象了一百遍。'],
-  ['小禾    /    迎新志愿者',heroName+'！这边，行李给我吧！'],
-  ['小禾','这只纸鸢送你。集齐五只，会有惊喜哦。'],
-  ['周一，别迟到','我要骑遍每一条校道，学点真正喜欢的东西。'],
-  ['还有，记得留点时间发呆','也要和文山湖的天鹅混个脸熟。'],
-  ['第一张合照','说好了，毕业那天，我们还在这里拍一张。'],
-  ['傍晚    /    18:07','我下定决心要过好这四年。快门却响了两次。'],
-  ['第二张照片里','小禾不见了。她送我的纸鸢，飞进了裂缝。'],
-  ['镜像荔园    /    潮钳','裂缝那头，整条街都在发抖。'],
-  ['夜鸢    /    落羽','“听得见吗？我在这里！” 是小禾的声音。'],
-  ['苍翎    /    第一波，去裂缝救小禾','等着我，小禾。我们还要一起拍毕业照！']
+  ['七月    /    我考上荔园了','爸给我和通知书拍了三张。全糊了。'],
+  ['九月一日    /    立德门','我拖着箱子，练了一路的自我介绍。'],
+  ['迎新志愿者    /    小禾','「'+heroName+'！你的箱子先自我介绍啦。」'],
+  ['小禾','「纸鸢给你。万一走丢，我去接你。」'],
+  ['我们分好了工','我替她占早八的座。她负责叫醒我。'],
+  ['文山湖','每周三的傍晚，留给这三位。'],
+  ['小禾    /    第一张合照','「毕业那天还站这儿，给我留个位置。」'],
+  ['立德门    /    18:07','我只按了一下，快门却响了两声。'],
+  ['第二张照片    /    四年后','毕业照里，少了小禾。'],
+  ['照片背面    /    小禾的字迹','「'+heroName+'，我还在立德门。」'],
+  ['镜像荔园    /    毕业日','「我等了四年。你给我留的位置，还在吗？」'],
+  ['苍翎    /    穿过裂缝','「在。小禾，这次换我去接你！」']
  ][j]
+}
+// Two prints, sampled from the rendered world before the HUD is composited.
+// Keep the first print in memory for the first win. No pixels go into a save.
+let prints=[],lastAudioTime=0
+function advanceStory(dt){
+ if(document.hidden)return
+ const audio=openingMusic,at=audio.currentTime
+ // Audio can stall mid-download. Never block the player on one frozen frame.
+ if(!audio.paused&&at>.05&&at>lastAudioTime&&at>=state.time-.12){
+  state.time=max(state.time,at)
+ }else{
+  state.time+=dt
+  if(!audio.paused&&at>lastAudioTime&&state.time-at>.35&&!audio.seeking){
+   try{audio.currentTime=state.time}catch{}
+  }
+ }
+ lastAudioTime=at
+}
+function expose(i){
+ if(prints[i])return
+ const w=screen3.width,h=screen3.height
+ const f=document.createElement('canvas'),sw=min(w,1.4*h),sh=sw/1.4
+ f.width=min(720,round(sw));f.height=round(f.width/1.4)
+ f.getContext('2d').drawImage(screen3,(w-sw)/2,(h-sh)*.52,sw,sh,0,0,f.width,f.height)
+ prints[i]=f
+}
+function showPrint(i,x,y,w,angle,label){
+ const frame=prints[i]
+ if(!frame)return
+ const h=w/1.4,r=w*.036
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle)
+ ctx.shadowColor='#040919a8';ctx.shadowBlur=21;ctx.shadowOffsetY=9
+ box(-w/2-r,-h/2-r,w+2*r,h+r*2+w*.12,5,'#fff6e4')
+ ctx.shadowBlur=ctx.shadowOffsetY=0
+ ctx.drawImage(frame,-w/2,-h/2,w,h)
+ txt(label,0,h/2+w*.079,w*.067,i?'#962e3b':'#124849',830,'center',serif)
+ ctx.restore()
+}
+function albumBeat(v){
+ if(!prints[0]||!prints[1])return
+ const p=portrait,w=min(p?W*.51:W*.356,p?H*.25:H*.476),a=ease(v*6)*(1-ease((v-.81)*5.3))
+ ctx.save();ctx.globalAlpha=a
+ box(0,0,W,H,0,'#05142389')
+ const spread=w*(p?.31:.575),sway=p?w*.487:w*.034
+ showPrint(0,W/2-spread,H*.43-sway+48*(1-a),w,-.084,'九月一日  ·  报到')
+ showPrint(1,W/2+spread,H*.43+sway+72*(1-a),w,.072,'四年后  ·  毕业')
+ ctx.restore()
+}
+function homeMessage(text,time){
+ const w=min(W-80,portrait?522:456),side=!portrait&&W>1120,y=portrait?H*.21:side?H*.49:H*.36
+ ctx.save();ctx.globalAlpha=ease(time*6)*(1-ease((time-.8)*5))
+ ctx.translate(side?W*.04:W/2-w/2,y-22*(1-ease(time*6)))
+ box(0,0,w,102,23,'#fff9ecf5')
+ dot(49,51,29,'#146758')
+ txt('爸',49,51,25,paper,830,'center',serif)
+ txt('爸爸',94,31,20,ink,850)
+ txt('刚刚',w-25,30,17,'#647989',660,'right')
+ txt(text,94,69,25,'#153d40',700)
+ ctx.restore()
 }
 let openingCast
 function resetCast(){
@@ -257,6 +317,9 @@ function storyHUD(){
  shade(0,0,W,163,'#041532ba','#07192d00')
  shade(0,H*.57,W,H*.43,'#05082000','#020b1bf7')
  if(i===0)admission(v)
+ if(i===1)homeMessage('到学校了，给爸发张照片。',v)
+ if(i===7)expose(v>.58?1:0)
+ if(i===8)albumBeat(v)
  if(i===6||i===7){
   const w=min(W*.8,976),h=min(H*.55,w*.84),x=(W-w)/2
   ctx.save();ctx.translate(W/2,H*.46)
@@ -264,7 +327,7 @@ function storyHUD(){
    box(s*w/2-(s===1?37:0),u*h/2,37,4,1,paper)
    box(s*w/2,u*h/2-(u===1?33:0),4,37,1,paper)
   }
-  txt(i===7&&v>.58?'02   /   02':'01   /   02',x-W/2+27,-h/2+31,21,paper,800,'left',sans,5)
+  txt(i===7&&v>.58?'02    /    毕业日':'01    /    报到日',x-W/2+27,-h/2+31,21,paper,800,'left',sans,5)
   ctx.restore()
  }
  if(i===7||i===11){
@@ -272,8 +335,18 @@ function storyHUD(){
   if(a>0)box(0,0,W,H,0,'rgba(255,252,235,'+a+')')
  }
  ctx.save();ctx.globalAlpha=ease(v*10)*(1-ease((v-.91)*12))
- txt(k,W/2,y-35,22,'#ffdb86',830,'center',sans,7)
- txt(line,W/2,y+16,min(portrait?33:36,(W-68)/line.length),paper,850,'center',serif,9)
+ if(i===9||i===10){
+  const w=min(804,W-54)
+  ctx.translate(W/2,y-6+(1-ease(v*8))*35);ctx.rotate(-.024)
+  box(-w/2,-71,w,142,6,'#fff6dff7')
+  box(-w/2+22,-15,w-44,2,0,'#d8b992')
+  txt(k,-w/2+30,-41,21,'#914b3c',790)
+  txt('✦',w/2-41,-40,27,'#b14033',800,'center')
+  txt(line,0,26,min(36,(w-40)/line.length),'#183846',800,'center','"Kaiti SC","STKaiti",'+serif)
+ }else{
+  txt(k,W/2,y-35,portrait?25:22,'#ffdb86',830,'center',sans,7)
+  txt(line,W/2,y+16,min(portrait?36:37,(W-48)/line.length),paper,850,'center',serif,9)
+ }
  ctx.restore()
  txt('序章   /   第二张合照',34,59,portrait?21:23,paper,800,'left',sans,4)
  phoneKey('storySound',openingMusic.paused||openingMusic.muted?'开声音':'静音',W-318,27,118,65,uiGlass,'',21)

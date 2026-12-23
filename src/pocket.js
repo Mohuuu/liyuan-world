@@ -48,10 +48,10 @@ function snapshot(){
  const s=state.page==='rift'?suspended:state
  let player={}
  for(const k of playerKeys)player[k]=s[k]
- return {schema:'lyw-10',date:Date.now(),player,sky:{...day},bus:{line,station,halt,exitAt},goal:planning>=0?planning:goal,sunset:sunsetRoute&&(goal===8||planning===8),...currentStats()}
+ return {schema:'lyw-10',date:Date.now(),player,sky:{...day},bus:{line,station,halt,exitAt},goal:delivery?-1:planning>=0?planning:goal,sunset:sunsetRoute&&(goal===8||planning===8),...currentStats()}
 }
 function checkpoint(){
- if(!window.ready)return
+ if(!window.ready||biz?.preview)return
  const p=state.page
  let data
  if(p==='rift'&&suspended?.page==='home'){

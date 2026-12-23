@@ -8,7 +8,7 @@ function home(){
  shade(0,H*.36,W,H*.64,'#07162d00','#06182bed')
  brand(W*.055,43,.95)
  txt('荔园大学',W*.945,63,p?18:21,paper,750,'right',sans,5)
- txt('荔 园 新 生     /     V 1.6',x+4,top,20,'#ffe5ac',770,'left',sans,6)
+ txt('荔 园 新 生     /     V 1.6.1',x+4,top,20,'#ffe5ac',770,'left',sans,6)
  txt('荔园世界',x-2,top+82,min(116,w*.226),paper,950,'left',serif,12)
  txt(heroName+'，'+(recent?'欢迎回来':'欢迎来到荔园'),x+5,top+169,29,paper,740,'left',sans,6)
  const h=p?114:91,b=p?135:103

@@ -43,7 +43,7 @@ function menuSheet(){
   ['view',s.first?'第三人称':'第一人称'],['cycle',s.ride?'还车':'骑车'],
   ['continueRun','继续送餐','flight'],[mealDistance()<=10?'deliver':'drop',mealDistance()<=10?'交给同学':'放弃订单','venture']
  ]:[
-  ['venture','驿站创业'],['rift','异次元'],['map','校园地图'],['stations','小巴站台'],
+  ['venture','驿站创业'],['rift',!honors.best&&localRead('liyuan-intro-11')?'异次元 · 接小禾':'异次元'],['map','校园地图'],['stations','小巴站台'],
   ['flight',s.air?'返回地面':'航拍'],['view',s.aboard?(s.first?'车外视角':'车内视角'):s.first?'第三人称':'第一人称'],
   ['awards','荣誉排行'],['pocket','存档设置'],['sky','时间天气'],['home','回到首页'],
   [guide?'skipGuide':'teach',guide?'跳过教程':'新手教程','school'],[goal>=0?'cancel':'continueRun',goal>=0?'结束导航':'继续漫游','cycle']
